@@ -6,6 +6,11 @@ image. The sensor sees where each lenslet spot lands, the reconstructor turns
 those displacements into mirror commands, and whatever wavefront is left over
 decides what the star looks like in the final image.
 
+This is a self-directed, AI-assisted project driven by my interest in adaptive 
+optics. I use AI coding tools throughout development and numerical investigations, 
+while using the simulation as a testbed to explore physical mechanisms, evaluate 
+modelling choices and investigate system behaviour.
+
 [Open AO Explorer](https://xhvoid.github.io/Shack-Hartmann-AO-Simulation/) · [TIPTOP comparison](#comparison-with-tiptopp3) · [Design decisions](docs/design-decisions.md) · [Run an example](#run-an-example)
 
 ## Comparison with TIPTOP/P3
