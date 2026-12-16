@@ -1,13 +1,17 @@
-# AO Explorer
+# Shack–Hartmann Adaptive Optics Simulation
 
-This branch holds the static [AO Explorer](https://xhvoid.github.io/Shack-Hartmann-AO-Simulation/)
-site. It has four views, Overview, Explore the loop, Selected studies, and
-Methods & evidence, built around three cases: the 2 m demonstration, the
-2.2 m loss-of-lock investigation and the 42 m gain–delay comparison.
+This branch contains the [project website](https://xhvoid.github.io/Shack-Hartmann-AO-Simulation/).
+The Python model, examples and research documentation live on `main`.
 
-Nothing is simulated in the browser. The page replays values that were saved
-when the experiments ran. The Python package and the runnable examples live
-on `main`.
+The overview links directly to individual results. **Simulation** opens the
+2 m baseline. Expand **Recorded run** to compare seven other settings.
+The galaxy and wavefront views share one clock. **Investigations** indexes the 2.2 m
+loss of lock, off-axis imaging, 42 m waffle modes, controller studies,
+detector noise and aperture comparisons. **Validation** distinguishes
+component checks, model comparisons and unresolved discrepancies.
+
+The browser replays saved data. The corrected overview PSF is the filtered
+42 m rerun (version 2). The interactive 42 m recording is version 1.
 
 ## Preview
 
@@ -38,10 +42,10 @@ suite.
 
 ## Layout
 
-- `site/index.html`: the view structure and all public text. Older section
+- `site/index.html`: the view structure and static text. Older section
   anchors still open the right view.
-- `site/code-<hash>/`: browser modules and styles, including the hash
-  navigation.
+- `site/code-<hash>/`: browser modules, captions derived from the data,
+  hash navigation and shared styles.
 - `site/data/`, `site/derived/`, `site/recordings/`: the compact saved datasets.
 - `site/evidence/`: a summary of the numerical checks and the numeric records
   they refer to, kept as they were produced.

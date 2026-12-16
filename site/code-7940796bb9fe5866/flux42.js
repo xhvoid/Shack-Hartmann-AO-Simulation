@@ -64,7 +64,7 @@ export function initFlux42(entry, entryUrl) {
     const [a, b] = WINDOWS[windowKey];
     const shade = [[a / rate, b / rate, null, 'rgba(31, 95, 115, 0.09)']];
     if (range === 'full') shade.unshift([0, 100 / rate, 'startup (excluded)']);
-    const boundary = [{ x: 500 / rate, label: 'frame 500 · 1.0 s', color: '#5c6168', row: 1 }];
+    const boundary = [{ x: 500 / rate, label: 'frame 500 · 1.0 s', color: '#5c6168' }];
     const common = { x: { label: 'Simulated time', unit: 's', range: [shown() / rate, 999 / rate] }, shadeX: shade, verticalLines: boundary, cursorX: frame / rate, cursorLabel: `frame ${frame}` };
     node('chart-rms').studiesMap = lineChart(node('chart-rms'), {
       ...common, title: 'Pre-update residual RMS, bright and faint, realization r2', height: 240,
@@ -150,14 +150,14 @@ export function initFlux42(entry, entryUrl) {
     ready = (async () => {
       node('status').textContent = 'Loading and checking the flux comparison…';
       bundle = await loadStudy(entry, 'flux42', SCHEMAS, entryUrl);
-      if (!bundle) { node('status').textContent = 'The flux comparison is not part of this build; the replay above is unaffected.'; return; }
+      if (!bundle) { node('status').textContent = 'The flux comparison is not part of this build.'; return; }
       diff = validate(bundle.data);
       data = bundle.data;
       summary(); details(); enable(); setFrame(frame, false);
       node('status').textContent = '';
     })().catch((error) => {
       node('error').hidden = false;
-      node('error').textContent = `Flux comparison unavailable: ${error.message}. Nothing from it is shown; the replay above is unaffected. Reload to retry.`;
+      node('error').textContent = `Flux comparison unavailable: ${error.message}. Nothing from it is shown. Reload to retry.`;
       node('status').textContent = 'The flux comparison could not be verified.';
     });
     return ready;

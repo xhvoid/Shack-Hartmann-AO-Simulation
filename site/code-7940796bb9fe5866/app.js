@@ -313,15 +313,16 @@ async function selectCase(id) {
   const generation = ++state.generation;
   if (state.controller) { state.controller.abort(); state.controller = null; }
   if (state.case && id === state.case.id) {
-    setBusy(null, false);
+    setBusy(false);
     hideError();
     setStatus(caseStatus(state.case));
     return;
   }
   const controller = new AbortController();
   state.controller = controller;
-  setBusy(id, true);
-  setStatus(`Loading case “${state.manifest.cases[id]?.label ?? id}”…`);
+  setBusy(true);
+  const previous = state.case ? ` Still showing ${state.case.json.label}.` : "";
+  setStatus(`Loading ${state.manifest.cases[id]?.label ?? id}…${previous}`);
   hideError();
   try {
     const data = state.cache.get(id) || (await fetchCase(id, controller.signal));
@@ -334,7 +335,7 @@ async function selectCase(id) {
     showError(`Could not show case “${id}”: ${error.message}`, state.case ? `Still showing the previously installed case: ${state.case.json.label}.` : "No case is installed.");
     setStatus("Case load failed.");
   } finally {
-    if (generation === state.generation) setBusy(null, false);
+    if (generation === state.generation) setBusy(false);
   }
 }
 
@@ -354,7 +355,6 @@ function commitCase(data) {
   revokeObjectUrls();
   state.case = data;
   if (state.sceneImageBuffer) $("scene-img").src = objectUrl(state.sceneImageBuffer, "image/png");
-  updateButtons();
   renderCaseSummary();
   renderDownloads();
   renderSummaryTable();
@@ -374,14 +374,12 @@ function commitCase(data) {
   playback.setCase(data.id);
 }
 
-function updateButtons() {
-  for (const button of document.querySelectorAll("#groups .node")) {
-    button.setAttribute("aria-pressed", String(button.dataset.case === state.case?.id));
-  }
-}
-
-function setBusy(id, busy) {
-  for (const button of document.querySelectorAll("#groups .node")) button.setAttribute("aria-busy", String(busy && button.dataset.case === id));
+function setBusy(busy) {
+  const picker = $("case-picker");
+  picker.setAttribute("aria-busy", String(busy));
+  // Keep keyboard focus while loading. selectCase cancels superseded requests.
+  picker.disabled = busy && !state.case;
+  if (!busy) picker.value = state.case?.id ?? state.manifest.default_case;
 }
 
 // Display
@@ -409,16 +407,20 @@ function paramRows(p, override) {
 function renderCaseSummary() {
   const c = state.case.json;
   const p = c.effective_parameters;
-  const changes = Object.entries(c.override).map(([k, v]) => ({ r0_scale: `r0 × ${v}`, ab_magnitude: `guide AB magnitude ${v}`, gain: `gain ${v}`, latency_frames: `queued delay ${v} frames` }[k])).join(", ");
-  $("case-summary").innerHTML = `<p><strong>${c.label}</strong>${changes ? ` · changed from the baseline: <span class="changed">${changes}</span>` : ""}. ${c.question}</p>`;
+  const changes = Object.entries(c.override).map(([k, v]) => ({ r0_scale: `r₀ × ${v}`, ab_magnitude: `Guide AB magnitude ${v}`, gain: `Gain ${v}`, latency_frames: `Queue delay ${v} frames` }[k])).join(", ");
+  $("current-run").textContent = c.label;
+  $("case-summary").textContent = changes
+    ? `${changes} · ${c.pairing.status === "paired" ? "Matched atmosphere" : "Atmosphere differs from baseline"}`
+    : "Reference configuration";
+  $("summary-title").textContent = `${c.label} · analysis-window summary`;
   $("case-parameters").innerHTML = paramRows(p, c.override);
-  $("evidence-2m-title").textContent = `Setup · 2 m ${c.label}`;
+  $("evidence-2m-title").textContent = `2 m model settings · ${c.label}`;
   $("e2-pupil").textContent = `${p.telescope_diameter_m} m; ${p.pupil_pixels}² pupil samples; ${p.lenslets_across} × ${p.lenslets_across} lenslet grid; ${p.actuators_across} × ${p.actuators_across} DM grid.`;
   $("e2-wavelength").textContent = `${(p.wfs_wavelength_m*1e9).toFixed(0)} nm WFS reference / ${(p.explorer_science_wavelength_m*1e6).toFixed(2)} µm science; on-axis.`;
   $("e2-atmosphere").textContent = `Single frozen-flow layer; r₀ = ${p.r0_m.toFixed(4)} m at ${(p.r0_reference_wavelength_m*1e9).toFixed(0)} nm; L₀ = ${p.outer_scale_m} m; wind ${p.wind_m_per_s[0]} m/s along +x.`;
   $("e2-source").textContent = `Synthetic AB ${p.source_ab_magnitude.toFixed(1)}, flat fν; ${p.camera_preset}; detector noise ${p.detector_noise_in_loop?'on':'off'}.`;
   $("e2-control").textContent = `${p.frame_rate_hz} Hz; gain ${p.controller_gain}; leak ${p.controller_leak}; ${p.queued_latency_frames} queued frames (${(p.queued_latency_frames/p.frame_rate_hz*1000).toFixed(1)} ms); ±${(p.dm_stroke_limit_opd_m*1e6).toFixed(1)} µm OPD.`;
-  $("e2-record").textContent = `Seed ${p.root_seed}; ${p.n_steps} frames, ${(p.n_steps/p.frame_rate_hz).toFixed(3)} s; analysis [0.2, 1.0) s. One atmosphere realization; variation between realizations has not been measured.`;
+  $("e2-record").textContent = `Seed ${p.root_seed}; ${p.n_steps} frames, ${(p.n_steps/p.frame_rate_hz).toFixed(3)} s; analysis [0.2, 1.0) s. One atmospheric realization. These statistics describe that run only.`;
 }
 
 function setupColorbars() {
@@ -516,8 +518,8 @@ function renderRmsReadout(k, t, mode) {
 
 function updatePsfLabels() {
   if (pb().mode === "average") {
-    $("psf-unc-title").textContent = "Uncorrected — analysis-window average";
-    $("psf-ao-title").textContent = "AO-corrected — analysis-window average";
+    $("psf-unc-title").textContent = "Uncorrected mean PSF";
+    $("psf-ao-title").textContent = "AO-corrected mean PSF";
     $("psf-unc-sub").textContent = `${windowText()}, ${COUNT()} equal-weight samples, ${wavelengthText()}`;
     $("psf-ao-sub").textContent = `${windowText()}, ${COUNT()} equal-weight samples, ${wavelengthText()}`;
   } else {
@@ -537,7 +539,7 @@ function renderCharts(cursor) {
   const pf = state.case.metrics.per_frame;
   const shade = [[0, START(), "startup exclusion"]];
   const range = [0, FRAMES() - 1];
-  const x = { label: "Frame-start time", unit: "ms; frame k starts at k ms", range };
+  const x = { label: "Frame-start time", unit: "ms", range };
   const rms = state.case.rms;
   const series = [
     { label: "Atmosphere RMS (tilt retained)", points: seriesFrom(pf.atmosphere_rms_nm.values), color: PALETTE[0], width: 1.4 },
@@ -615,8 +617,8 @@ function renderBinary() {
   $("scene-caption").textContent = `primary at 0, secondary +${sep.toFixed(1)} mas in x (${ld.toFixed(2)} λ/D, 6 native cells); weights 2/3 and 1/3; total flux 1`;
   $("obs-unc-caption").textContent = `${state.case.json.label}: mean uncorrected PSF; ${(o.roles.uncorrected.retained_fraction * 100).toFixed(3)} % of the full-convolution flux lies inside the native ±4.3″ window`;
   $("obs-ao-caption").textContent = `${state.case.json.label}: mean AO PSF; ${(o.roles.corrected.retained_fraction * 100).toFixed(3)} % of the full-convolution flux lies inside the native ±4.3″ window`;
-  $("binary-label").textContent = `I placed two stars ${sep.toFixed(0)} mas apart with a 2:1 flux ratio. Both output images use the mean PSF over ${windowText()} (${COUNT()} samples).`;
-  $("binary-note").textContent = "The corrected mean image concentrates more light around the two stellar positions.";
+  $("binary-label").textContent = `Two stars separated by ${sep.toFixed(0)} mas with a 2:1 flux ratio. Both images use the mean PSF over ${windowText()} (${COUNT()} samples).`;
+  $("binary-note").textContent = "AO correction concentrates more light at the two stellar positions.";
 }
 
 function renderDownloads() {
@@ -642,12 +644,12 @@ function renderFrameTable(force) {
 function renderModelNotes() {
   const p = state.case.json.effective_parameters;
   $("model-notes").innerHTML = `<ul>
-<li>I sampled the atmosphere at the start of each frame and subtracted the mirror shape held during that exposure. The difference is the residual wavefront seen by the sensor. The mirror map is in nanometres of optical path difference.</li>
-<li>I formed the uncorrected image with the mirror flat and the corrected image with the measured residual. Both use the same atmosphere, wavelength (${wavelengthText()}) and 156 × 156 grid. I kept image positions fixed so tilt moves the star on the detector.</li>
-<li>I averaged ${COUNT()} intensities from ${windowText()}, giving each frame equal weight.</li>
-<li>The replay shows ${SHOWN()} of ${FRAMES()} frames. The curves use every frame. I calculated residual RMS from pupil OPD and peak Strehl from the propagated image.</li>
+<li>The sensor sees the atmospheric OPD at frame start minus the mirror correction held during the exposure. The mirror map is in nm OPD.</li>
+<li>The flat-mirror and corrected images use the same atmosphere, wavelength (${wavelengthText()}) and 156 × 156 grid. Tilt moves the image on the detector.</li>
+<li>Each mean image averages the intensities of ${COUNT()} equally weighted exposures (${windowText()}).</li>
+<li>The replay shows ${SHOWN()} of ${FRAMES()} frames. The curves use every frame. Residual RMS comes from pupil OPD and peak Strehl from the propagated image.</li>
 <li>A command calculated at frame k is applied in the update of frame k + ${p.queued_latency_frames} and first measured by the WFS at frame k + ${p.wfs_visible_delay_frames}.</li>
-<li>The simulated guide star sets the photon count at the 700 nm wavefront sensor. I included detector noise.</li>
+<li>The 700 nm sensor model includes guide-star photon statistics and detector noise.</li>
 <li>The atmosphere uses seed 1 on a ${state.manifest.screen.generated_screen_px} × ${state.manifest.screen.generated_screen_px} grid.</li>
 </ul>`;
 }
@@ -690,10 +692,10 @@ function syncControls(p) {
   const note = $("mode-note");
   note.hidden = !average;
   note.textContent = average
-    ? `Both images average all ${COUNT()} frames in ${windowText()}, with equal weights. Playback is paused in both viewers; wavefront maps and the chart cursor stay at the selected frame. Choose Instantaneous to resume from there.`
+    ? `Both PSFs average ${COUNT()} equally weighted images (${windowText()}). Playback pauses in both viewers. The wavefronts and cursor stay at the selected frame. Select Instantaneous to resume.`
     : "";
   const [lo, hi] = p.interval;
-  $("speed-note").textContent = `Playback shows ${SHOWN()} snapshots over ${ms(lo)}–${ms(hi)} of simulated time in ${p.duration} s. The galaxy viewer shares this timeline.${p.loop ? " Loop is on: both viewers repeat the same recording from frame 0." : ""}`;
+  $("speed-note").textContent = `${SHOWN()} snapshots, ${ms(lo)}–${ms(hi)} simulated time, ${p.duration} s per pass. The NGC 1705 replay uses the same clock, without interpolation.${p.loop ? " Loop is on: both viewers repeat the same recording from frame 0." : ""}`;
 }
 
 function onPlayback(p) {
@@ -715,20 +717,19 @@ function escapeHtml(text) { return String(text).replace(/[&<>"]/g, (c) => ({ "&"
 
 // Research Results and Methods (lazy)
 
-// "#results", "#methods" and deep links such as "#result-R6" load the
-// Research Results; a deep link is scrolled into view once rendered
-//.
-function wantsResults() { return ["#project", "#appendix", "#results", "#methods", "#topic-atmosphere", "#topic-architecture", "#topic-checks"].includes(location.hash) || location.hash.startsWith("#result-"); }
+// The archive creates the R1–R8 targets only after the catalog has been checked.
+function isRecordLink() { return /^#result-R[1-8]$/.test(location.hash); }
+function wantsResults() { return ["#project", "#appendix", "#results", "#methods", "#topic-atmosphere", "#topic-architecture", "#topic-checks"].includes(location.hash) || isRecordLink(); }
 
 function revealHash() {
-  if (!location.hash.startsWith("#result-") && location.hash !== "#methods" && !["#evidence-2m", "#evidence-42m", "#evidence-ngs22"].includes(location.hash)) return;
+  if (!isRecordLink() && location.hash !== "#methods" && !["#evidence-2m", "#evidence-42m", "#evidence-ngs22"].includes(location.hash)) return;
   const target = document.getElementById(location.hash.slice(1));
   if (target) { if (target.tagName === "DETAILS") target.open = true; target.scrollIntoView({ behavior: "instant", block: "start" }); }
 }
 
 async function loadResults() {
   if (state.resultsLoaded) { revealHash(); return; }
-  if (state.resultsLoaded || state.resultsLoading || !state.manifest) return;
+  if (state.resultsLoading || !state.manifest) return;
   state.resultsLoading = true;
   $("results-status").textContent = "Loading earlier experiment records…";
   try {
@@ -739,8 +740,8 @@ async function loadResults() {
     renderProjectEvidence(value);
     renderMethodsStatus(value);
     state.resultsLoaded = true;
-    revealHash();
     $("results-status").textContent = "";
+    revealHash();
   } catch (error) {
     $("results-status").textContent = "";
     showResultsError(error);
@@ -766,32 +767,36 @@ function renderMethodsStatus(results) {
 function renderMethods() {
   const m = state.manifest; const d = state.diagnostics; const t = td(); const sc = m.screen;
   $("methods-2m").innerHTML = `
-<li>Profile <code>det_emccd_2m_synthetic@1</code> (native optics, 2 m, 52 pupil samples, 5 × 5 lenslets and actuators, 700 nm WFS, synthetic EMCCD with noise on, TSVD reconstructor, leaky integrator). Explorer overrides: ${t.frames} frames at 1 kHz (the physical interval [0.000, ${t.physical_interval_s[1].toFixed(3)}) s), root seed 1, realization 0, science at 1.65 µm. The profile resource is unchanged.</li>
-<li>This viewer displays the baseline recording. Its configuration matches the earlier 180-frame baseline; the longer atmosphere realization is described below. Other archived cases are retained in the source manifest.</li>
+<li>Profile <code>det_emccd_2m_synthetic@1</code> (native optics, 2 m, 52 pupil samples, 5 × 5 lenslets and actuators, 700 nm WFS, synthetic EMCCD with noise on, TSVD reconstructor, leaky integrator). Recording settings: ${t.frames} frames at 1 kHz (the physical interval [0.000, ${t.physical_interval_s[1].toFixed(3)}) s), root seed 1, realization 0, science at 1.65 µm. The profile resource is unchanged.</li>
+<li>The baseline uses the configuration of the earlier 180-frame run with a longer atmospheric realization. Each alternative changes one setting. The analysis summary identifies whether the atmospheric samples match the baseline.</li>
 <li>Atmosphere: <code>native_frozen_flow_v2</code>, generated at ${sc.generated_screen_px} × ${sc.generated_screen_px} pixels through an explicit construction option (the historical default is ${sc.historical_default_px} × ${sc.historical_default_px}); the size is part of every atmosphere identity. With the ${sc.pupil_px}-pixel pupil (${(sc.delta_m * 100).toFixed(2)} cm per pixel) and ${sc.wind_m_per_s[0]} m/s wind the screen supports ${sc.travel_budget_px} px of travel, ${sc.supported_travel_duration_s.toFixed(3)} s. Before any trajectory ran, every request time was checked against that budget: the last frame start (${ms(t.sample_times_s[1])}) travels ${sc.max_requested_travel_px.toFixed(3)} px, and the runtime travel equalled the admitted value. The larger screen is a different realization of the same seed, so this dataset does not reproduce the earlier 180-frame trajectory.</li>
 <li>The analysis window [${START()}, ${t.frames}) was declared before the run and contains ${COUNT()} equal-weight frames over 0.200–1.000 s. Frames 0–${START() - 1} are excluded as startup.</li>
-<li>Within each case r0, the outer scale and the wind are fixed. The frozen-flow realization moves across the pupil, so the realized wavefront RMS inside the pupil can change substantially although the configured turbulence strength does not change with time. The controller tracks this changing input throughout the recording.</li>
-<li>The late residual rise accompanies stronger wavefront variations, especially tip/tilt. Fitting, delay, leakage and saturation all enter the residual; their separate contributions remain unresolved. The ${COUNT()}-frame mean summarizes this window. Image means can change between its halves even when scalar means change little. Peak Strehl of the mean image and mean instantaneous peak use the same intensities with a different order of operations.</li>
+<li>Within each run r₀, outer scale and wind are fixed. Pupil RMS still varies as different parts of the frozen screen cross the aperture.</li>
+<li>In the baseline run the late residual rise accompanies stronger wavefront variations, especially tip/tilt. Fitting, delay, leakage and saturation all enter the residual; their separate contributions remain unresolved. The ${COUNT()}-frame mean summarizes this window. Image means can change between its halves even when scalar means change little. Peak Strehl of the mean image and mean instantaneous peak use the same intensities with a different order of operations.</li>
 <li>All ${t.frames} instantaneous PSF pairs and pupil maps are kept at full precision outside this site; the page shows ${SHOWN()} of them (${t.display_rule}).</li>
 <li>${d.passivity.note} ${d.seed2_sensitivity.note}</li>
 <li>The binary observation convolves one fixed scene with each case's two ${COUNT()}-sample mean PSFs (exact linear convolution, zero extension, crop to the native angular window by coordinates). One on-axis PSF is assumed across the scene: a spatially invariant blur illustration.</li>
-<li>The galaxy view convolves one fixed observed template, the central region of NGC 1705 from the LEGUS HST/WFC3 F814W mosaic at its real angular scale, with all ${t.frames} instantaneous PSF pairs of each case (${SHOWN()} shown) and with its ${COUNT()}-frame mean PSFs, by the same linear-convolution rule. The template keeps Hubble's resolution, its residual noise and the saturated core of the central cluster; The observed F814W morphology supplies a relative-intensity scene for convolution with the simulated 1.65 µm PSFs. The added blur illustrates those PSFs while retaining the source image’s own resolution and noise.</li>`;
+<li>The galaxy view convolves one fixed observed template, the central region of NGC 1705 from the LEGUS HST/WFC3 F814W mosaic at its real angular scale, with all ${t.frames} instantaneous PSF pairs of each case (${SHOWN()} shown) and with its ${COUNT()}-frame mean PSFs, by the same linear-convolution rule. The observed F814W morphology supplies a relative-intensity scene for the simulated 1.65 µm PSFs. It retains Hubble’s resolution, residual noise and the saturated core of the central cluster.</li>`;
   $("methods-identity").innerHTML = `
 <li>Dataset <code>${m.dataset_id}</code>; plan SHA-256 <code>${m.series.plan_sha256.slice(0, 16)}…</code>; production identity <code>${m.series.production_sha256.slice(0, 16)}…</code>, which binds the producer files and the core package by content because the working tree was uncommitted at production (base commit <code>${m.series.source_sha?.slice(0, 12) ?? "unknown"}</code>); page code build <code>${CODE_BUILD}</code> (recorded by the dataset entry).</li>
-<li>The research records originally packaged with <code>${m.previous_dataset.dataset_id}</code> remain byte-identical and are referenced in place, except two whose originals carry a workstation path or a temporary branch label: those are served only as edited public copies, and the originals stay in Git history. The downloadable catalog is a public copy that points at them. The superseded 180-frame replay is archived separately; these research records do not depend on either explorer trajectory.</li>
-${state.rms ? `<li>RMS diagnostics <code>${state.rms.manifest.derived_id}</code>: the residual RMS after tip/tilt removal of all ${t.frames} saved residual maps of every case, an additive scalar derivative bound to this dataset's manifest; each case's values name the SHA-256 of the metrics they accompany, and each map was matched to its frame by the digest the observer recorded during the run.</li>` : `<li>RMS diagnostics: ${state.rmsError ?? "not named by this dataset entry"}.</li>`}
-<li>Every file is listed in the manifest with its size and SHA-256 and is checked in the browser before use; the manifest itself is bound by the entry file.</li>
+<li>The catalog links to the original records from <code>${m.previous_dataset.dataset_id}</code>. Two public copies omit a workstation path or temporary branch label. Their originals remain in Git history. The records are independent of both the archived 180-frame replay and the current replay.</li>
+${state.rms ? `<li>RMS diagnostics <code>${state.rms.manifest.derived_id}</code> record the residual RMS after tip/tilt removal for all ${t.frames} maps in each run. The dataset manifest identifies this derived series. Each series cites the SHA-256 of its metrics file. Each map was matched to its frame using the digest recorded during the run.</li>` : `<li>RMS diagnostics: ${state.rmsError ?? "not named by this dataset entry"}.</li>`}
+<li>The entry file identifies the manifest. The browser checks each dataset member against its size and SHA-256 before use.</li>
 <li>Raw numerical evidence (pupil maps and PSFs of every frame, full-precision mean PSFs, histories, the galaxy observations of every frame) stays in the producer's output directories and is not part of this site.</li>`;
   $("footer-identity").textContent = `Dataset ${m.dataset_id}.`;
-  const lede = $("explore-lede");
-  if (lede) lede.textContent = `I used a 2 m telescope to see how the mirror correction changed the image of a star. Over the last 0.8 s, the mean wavefront RMS fell from 396 to 266 nm. At 1.65 µm, the peak Strehl of the averaged image rose from 0.185 to 0.381.`;
   const hint = $("curves-hint");
-  if (hint) hint.textContent = `All ${t.frames} frames, including the startup exclusion (shaded, frames 0–${START() - 1}). Summaries use ${windowText()} only (${COUNT()} equal-weight samples). The cursor marks the displayed frame.`;
+  if (hint) hint.textContent = `Frame k starts at k ms. The cursor marks the displayed frame. Of ${t.frames} frames, I excluded frames 0–${START() - 1} (shaded) and averaged ${COUNT()} equally weighted samples over ${windowText()}.`;
 }
 
 // Start
 
-function buildGroups() { $("groups").replaceChildren(); }
+function buildRunPicker() {
+  const picker = $("case-picker");
+  for (const [id, run] of Object.entries(state.manifest.cases)) {
+    picker.add(new Option(run.label, id));
+  }
+  picker.addEventListener("change", () => selectCase(picker.value));
+}
 
 function bindControls() {
   $("btn-play").addEventListener("click", () => playback.toggle());
@@ -862,15 +867,16 @@ async function start() {
       gridId: scene.value.scene.grid_id, caseIds: Object.keys(manifest.cases),
       timeDomain: manifest.time_domain, playback: manifest.playback,
     });
-    buildGroups();
+    buildRunPicker();
     setupColorbars();
     renderMethods();
     setupPlayback();
     await selectCase(manifest.default_case);
     if (wantsResults()) await loadResults();
     // Restore a direct section link after the asynchronous 2 m tables settle.
-    if (location.hash === initialHash && ["#project", "#replay42", "#c1-noise", "#studies42", "#flux42", "#delay42", "#flux42-methods", "#delay42-methods", "#gain42", "#gain42-table", "#gain42-late", "#gain42-methods", "#studies42-history","#aperture-comparison", "#dm-stroke", "#elt-m4-stroke", "#ngs22", "#ngs22-replay", "#ngs22-control", "#evidence-2m", "#evidence-42m", "#evidence-ngs22", "#references", "#appendix", "#results"].includes(initialHash)) {
-      document.getElementById(initialHash.slice(1))?.scrollIntoView({ behavior: "instant", block: "start" });
+    const initialTarget = document.getElementById(initialHash.slice(1));
+    if (location.hash === initialHash && initialTarget && !initialTarget.hasAttribute("data-view")) {
+      initialTarget.scrollIntoView({ behavior: "instant", block: "start" });
     }
   } catch (error) {
     setStatus("The dataset could not be loaded.");

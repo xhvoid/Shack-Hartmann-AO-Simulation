@@ -90,7 +90,7 @@ export function initC1Noise(entry, entryUrl) {
     if (ready) return ready;
     ready = (async () => {
       const e = entry.c1Noise;
-      if (!e) { node('status').textContent = 'The C1 summary is not part of this build; the replay above is unaffected.'; return; }
+      if (!e) { node('status').textContent = 'The C1 summary is not part of this build.'; return; }
       node('status').textContent = 'Loading the detector-noise summary…';
       require(e.schema === 'ao-explorer.c1-noise-entry.v1', 'No supported C1 summary entry');
       const m = await fetchVerifiedJson({href: e.manifest, bytes: e.manifest_bytes, sha256: e.manifest_sha256, media_type: 'application/json'}, entryUrl);
@@ -104,7 +104,7 @@ export function initC1Noise(entry, entryUrl) {
       node('status').textContent = '';
     })().catch(error => {
       node('error').hidden = false;
-      node('error').textContent = `C1 summary unavailable: ${error.message}. The replay above is unaffected; reload to retry.`;
+      node('error').textContent = `C1 summary unavailable: ${error.message}. Reload to retry.`;
       node('status').textContent = 'The C1 summary could not be verified.';
     });
     return ready;

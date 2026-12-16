@@ -22,16 +22,16 @@ const STATUS_LABELS = {
 const STUDIES = {
   "R1": {
     "title": "Spot displacement and centroid precision",
-    "method": "I applied a known tilt in each direction to calibrate the spot displacement. I then varied the photon count per subaperture and measured the error of the centroids that passed the quality cuts.",
-    "finding": "The response along the applied tilt was 93.05% of the geometric prediction. Raising the photon count from 1,000 to 100,000 per frame reduced the RMS centroid error from 0.199 to 0.0194 pixels. At 500 photons every spot was rejected."
+    "method": "I calibrated spot displacement with known tilts along both axes. The photon scan includes only centroids that passed the quality cuts.",
+    "finding": "The response along the applied tilt was 93.05% of the geometric prediction. Raising the photon count from 1,000 to 100,000 per subaperture reduced the RMS error of accepted centroid components from 0.199 to 0.0194 pixels. At 500 photons per subaperture, no component passed the cuts."
   },
   "R2": {
     "title": "Reconstruction and feedback",
-    "method": "I varied how many singular modes the reconstructor kept. In separate closed-loop runs I changed the gain, the command delay and the number of actuators.",
+    "method": "I varied the number of retained singular modes. Separate closed-loop runs tested gain, command delay and actuator count.",
     "finding": "Keeping 29 modes gave a command RMS error of 8.58 nm. With a two-frame delay, increasing the gain from 0.2 to 1.0 raised the ratio of corrected to uncorrected wavefront RMS from 0.723 to 1.746. At the higher gain the loop amplified the disturbance."
   },
   "R3": {
-    "title": "One atmospheric layer and ten layers",
+    "title": "Single-layer and ten-layer turbulence",
     "method": "I ran the noise-free 2 m loop with a single layer moving at 10 m/s, then with the ten-layer ESO profile. Their Fried lengths were 0.1263 and 0.13 m at 500 nm, respectively.",
     "finding": "The residual averaged 293.7 nm with one layer and 325.3 nm with ten. The spread between atmospheric realizations was 76 and 102 nm, respectively, larger than the difference between the two means."
   },
@@ -41,8 +41,8 @@ const STUDIES = {
     "finding": "With the revised 12 m controller, a guide star of AB magnitude 11 gave 195.2 nm residual RMS and a peak Strehl of 0.708 at 2.2 µm. At magnitude 12 all five runs rejected every measurement. The residual then equalled the open-loop value. The 2 m inverse-photon fit met its test criterion. The 12 m fit gave a reduced χ² of 2.50 and missed the criterion."
   },
   "R5": {
-    "title": "Repeating the 42 m run with ten atmospheres",
-    "method": "I repeated the original physical-camera run, then kept the system fixed and changed the atmospheric realization ten times.",
+    "title": "42 m repeatability across ten atmospheres",
+    "method": "I repeated the original physical-camera run, then changed only the atmosphere for ten more runs.",
     "finding": "The original run gave 173.2 nm residual RMS and a peak Strehl of 0.753 at 2.2 µm. Across the ten new atmospheres the means were 173.59 nm and 0.7511. Their sample standard deviations were 0.94 nm and 0.0018."
   },
   "R6": {
@@ -56,8 +56,8 @@ const STUDIES = {
     "finding": "Both optical paths agreed within the specified tolerances for all 52 quantities tested at 1 m. At 5 m, changing the lenslet-axis placement shifted the paired Z4 coefficient by +51.9 nm (standard error 3.9 nm)."
   },
   "R8": {
-    "title": "Sampling the pupil and the science image",
-    "method": "I refined the pupil, sensor and focal grids for the 12 m and 42 m reference configurations. I compared the peak Strehl and the radius enclosing half the energy (EE50) with the values from the finest grid.",
+    "title": "Pupil and focal-plane sampling",
+    "method": "The 12 m and 42 m sampling tests compare peak Strehl and half-light radius (EE50) with the finest pupil, sensor and focal grids.",
     "finding": "The peak Strehl met its convergence criterion in both configurations. With science padding 2, the EE50 radius was 7.29% larger at 12 m and 3.58% larger at 42 m than with padding 4. The image width was more sensitive to sampling than the peak."
   }
 };
@@ -200,7 +200,7 @@ function contextEntry(key, value) {
 
 function renderGroup(group, resultsUrl) {
   const card = document.createElement("article");
-  card.className = "result"; card.id = `result-${group.id}`;
+  card.className = "result"; card.id = `record-${group.id}`;
   const context = Object.entries(group.context).map(([k, v]) => contextEntry(k, v)).join("");
   const keyvals = group.key_values.map((k) => `<div class="keyval"><div class="v">${esc(k.display)}${k.unit ? ` ${esc(k.unit)}` : ""}</div><div class="l">${esc(k.label)}</div></div>`).join("");
   card.innerHTML = `
@@ -230,11 +230,14 @@ ${group.evidence_notes.length ? `<ul class="limits">${group.evidence_notes.map((
     canvas.width = 720; canvas.height = 260; canvas.setAttribute("role", "img");
     figure.append(canvas);
     const caption = document.createElement("figcaption");
-    caption.innerHTML = `${esc(chart.title)} — derived display of recorded values (${esc(chart.transformation)}; from ${esc(chart.derived_from)}).${chart.missing ? ` ${chart.missing.map((m) => esc(m.reason)).join(" ")}` : ""}${chart.annotations ? ` ${chart.annotations.map((a) => esc(a.text)).join(" ")}` : ""}`;
+    // Keep the full variance definition next to the plot on narrow screens.
+    const variance = chart.y.label === "dV (mean square of the paired map difference)";
+    const definition = variance ? ". Here dV is the mean square of the paired map difference" : "";
+    caption.innerHTML = `${esc(chart.title)}${definition} · Recorded values (${esc(chart.transformation)}; from ${esc(chart.derived_from)}).${chart.missing ? ` ${chart.missing.map((m) => esc(m.reason)).join(" ")}` : ""}${chart.annotations ? ` ${chart.annotations.map((a) => esc(a.text)).join(" ")}` : ""}`;
     figure.append(caption);
     chartsHost.append(figure);
     chart._rows = rowsById[chart.derived_from] || [];
-    canvases.push([canvas, chart]);
+    canvases.push([canvas, variance ? { ...chart, y: { label: "dV", unit: "nm²", scale: chart.y.scale } } : chart]);
   }
   let current = null;
   const drawCharts = () => { for (const [canvas, chart] of canvases) drawChart(canvas, chart, current); };
@@ -260,7 +263,7 @@ ${group.evidence_notes.length ? `<ul class="limits">${group.evidence_notes.map((
   for (const figure of group.figures) attachFigure(figure, resultsUrl, figures);
   if (group.downloads.length) {
     const host = card.querySelector(".downloads-host");
-    host.innerHTML = `<p class="downloads"><strong>Data and analysis downloads</strong> (file hashes checked on download): </p>`;
+    host.innerHTML = `<p class="downloads"><strong>Data and analysis downloads</strong> (SHA-256 checked on download): </p>`;
     for (const item of group.downloads) {
       const extract = item.kind === "source_bound_extract";
       const publicCopy = PUBLIC_DOWNLOADS[item.asset.sha256];
@@ -326,21 +329,21 @@ export async function renderResults(results, resultsUrl, host, indexHost, result
     link.href = "#";
     link.title = "The bound catalog with its two edited records pointed at their public copies; file hash checked on download.";
     link.addEventListener("click", (event) => { event.preventDefault(); saveVerified(link, label, PUBLIC_CATALOG, import.meta.url, PUBLIC_CATALOG.file_name); });
-    all.append(document.createTextNode("Download all experiment records: "), link);
+    all.append(document.createTextNode("Archive · "), link);
     host.append(all);
   }
   indexHost.innerHTML = '';
-  for (const id of ['R4','R6','R5','R1','R2','R3','R7','R8']) {
-    const group = results.groups.find(g => g.id === id);
+  for (const group of results.groups) {
+    const id = group.id;
     const study = STUDIES[id];
     const detail=document.createElement('details');detail.className='appendix-record panel';detail.id=`result-${id}`;
-    const summary=document.createElement('summary');summary.textContent=study.title;
+    const summary=document.createElement('summary');summary.textContent=`${id} · ${study.title}`;
     const note = document.createElement('p');
     note.textContent = study.method;
     detail.append(summary,note);let built=false;
     detail.addEventListener('toggle',()=>{
       if(!detail.open||built)return;built=true;
-      const card=renderGroup(group,resultsUrl);card.id=`record-${id}`;detail.append(card);
+      detail.append(renderGroup(group, resultsUrl));
     });host.append(detail);
   }
   const coverage = document.createElement("details");

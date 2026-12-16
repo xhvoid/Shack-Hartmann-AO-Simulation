@@ -4,10 +4,10 @@
 <head>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1" name="viewport"/>
-<title>AO Simulation Explorer</title>
-<meta content="Shack–Hartmann adaptive-optics simulation results: wavefront correction, image quality, reconstruction failure, mirror waffle, and controller gain and delay." name="description"/>
+<title>Shack–Hartmann Adaptive Optics Simulation</title>
+<meta name="description" content="Xu Han’s Python simulations of Shack–Hartmann adaptive optics. Recorded wavefronts and PSFs, loss of lock, waffle modes, controller delay and numerical checks."/>
 <link href="data:," rel="icon"/>
-<link href="code-9f15ee24fbea9acc/styles.css" rel="stylesheet"/>
+<link href="code-7940796bb9fe5866/styles.css" rel="stylesheet"/>
 <script>
 function aoCodeUnavailable() {
   const show = () => {
@@ -17,74 +17,158 @@ function aoCodeUnavailable() {
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", show); else show();
 }
 </script>
-<script onerror="aoCodeUnavailable()" src="code-9f15ee24fbea9acc/app.js" type="module"></script>
+<script onerror="aoCodeUnavailable()" src="code-7940796bb9fe5866/app.js" type="module"></script>
 </head>
 <body>
-<noscript><p class="wrap">The overview images are static. Enable JavaScript to open the recorded experiments and study views.</p></noscript><a class="skip" href="#main">Skip to content</a>
+<noscript><p class="wrap">The figures below are static. Enable JavaScript for the recordings and study pages.</p></noscript>
+<a class="skip" href="#main">Skip to content</a>
 <header class="site-header">
-<div class="wrap header-row">
-<div>
-<p class="site-title"><a href="#overview">AO Simulation Explorer</a></p>
-<p class="scope">SCAO · Shack–Hartmann WFS</p>
-</div>
-<nav aria-label="Sections">
-<ul class="nav"><li><a data-nav-link="overview" href="#overview">Overview</a></li><li><a data-nav-link="explore" href="#explore">Explore the loop</a></li><li><a data-nav-link="studies" href="#studies">Selected studies</a></li><li><a data-nav-link="methods-home" href="#methods-home">Methods &amp; evidence</a></li><li><a href="https://github.com/xhvoid/Shack-Hartmann-AO-Simulation">Code ↗</a></li></ul>
-</nav>
-</div>
+  <nav class="wrap" aria-label="Project">
+    <ul class="nav">
+      <li><a data-nav-link="overview" href="#overview">Overview</a></li>
+      <li><a data-nav-link="explore" href="#explore">Simulation</a></li>
+      <li><a data-nav-link="studies" href="#studies">Investigations</a></li>
+      <li><a data-nav-link="methods-home" href="#methods-home">Validation</a></li>
+      <li><a href="https://github.com/xhvoid/Shack-Hartmann-AO-Simulation"><span class="source-prefix">Source </span>Code</a></li>
+    </ul>
+  </nav>
 </header>
-<main id="main"><section aria-labelledby="overview-title" class="wrap section page-view" data-nav="overview" data-view="" id="overview">
-<div class="intro-grid"><div><p class="eyebrow">Adaptive-optics simulation results</p><h1 id="overview-title">From wavefront to image</h1>
-<p class="lede">I followed the light from Shack–Hartmann spots on the detector to the corrected image of a star. These recordings show where the correction worked and where the loop lost lock.</p>
+<main id="main" tabindex="-1">
+<section aria-labelledby="overview-title" class="wrap section page-view" data-nav="overview" data-view="" id="overview">
+  <h1 id="overview-title">Shack–Hartmann Adaptive Optics Simulation</h1>
+  <p class="lede">I simulate a Shack–Hartmann SCAO loop in Python. The model tracks how frozen-flow turbulence, detector noise and DM command delay affect the residual wavefront and science PSF.</p>
+  <p class="recordings">Recorded runs · <a href="#explore">2 m loop</a> · <a href="#ngs22">2.2 m loss of lock</a> · <a href="#replay42">42 m loop</a></p>
 
-<p><a class="primary-link" href="#explore">Explore the 2 m loop →</a></p></div>
-<figure class="opening-result"><div class="opening-pair"><div><div class="opening-atlas opening-atlas--uncorrected"><img alt="Mean 42 m point-source image without correction" height="256" src="images/42m-mean-uncorrected.png" width="256" style="left:0;width:100%"/></div><span>Without correction</span></div><div><div class="opening-atlas opening-atlas--corrected"><img alt="Mean 42 m point-source image with AO correction and the checkerboard filter" height="256" src="derived/waffle42-ee6f0f2b4825ab1c/mean-corrected-v2.png" width="256" style="left:0;width:100%"/></div><span>With AO correction</span></div></div>
-<figcaption><strong>42 m model · mean point-source images.</strong> 2.2 µm · 0.2–1.0 s. Peak Strehl of the mean PSF: 0.0023 → 0.767. Both views use the same 1.20″ field and log intensity scale, 10⁻⁶–1 of the ideal peak. No recentering. The corrected view comes from the rerun with the checkerboard filter. The first recording, which the replay shows, had four faint spots on the diagonals. <a href="#replay42">Replay the first recording →</a> · <a href="#waffle42">Where the corner spots came from →</a></figcaption></figure></div>
-<section aria-labelledby="result-summary"><h2 id="result-summary">What the simulations show</h2><ul><li>In the 2.2 m loop, reconstruction stopped at 0.981 s as spots dropped out. I increased the TSVD cutoff from 0.001 to 0.05 and replayed the same atmosphere. All 1,500 frames reconstructed over two seconds and the mirror stayed within its stroke limits.</li><li>In the 42 m replay, four faint spots on the image diagonals came from checkerboard mirror commands that the Shack–Hartmann sensor detects only weakly. Filtering 96 such commands out of every update brought the corner light down to the halo level and raised the peak Strehl from 0.754 to 0.767. Three held-out atmospheres gave the same result. <a href="#waffle42">How I traced the spots →</a></li><li>At 1.65 µm, moving the science target from the guide star to 20 arcsec away lowered the long-exposure Strehl from 0.448 to 0.338. I used the same mirror commands for both targets.</li><li>With two frames of delay, raising the loop gain from 0.2 to 1.0 increased the ratio of corrected to uncorrected wavefront RMS from 0.723 to 1.746. At the higher gain the correction amplified the disturbance.</li><li>Increasing the photon count from 1,000 to 100,000 per subaperture reduced the RMS error of the accepted spot positions from 0.199 to 0.0194 pixels.</li><li>In the 8 m MCAO model, 63.5% of the on-axis H-band light fell within 50 milliarcseconds. Tomography accounted for about half of the residual variance.</li></ul><p><a href="https://github.com/xhvoid/Shack-Hartmann-AO-Simulation/blob/main/docs/design-decisions.md">Read my design decisions →</a></p></section>
-<section aria-labelledby="reading-title" class="reading-list"><h2 id="reading-title">Four questions from the simulation</h2>
-<a href="#explore"><span>01 · 2 m demonstration</span><strong>How does correction change the wavefront and image?</strong><p>Follow the atmosphere, held DM shape and residual on one recorded clock.</p></a>
-<a href="#ngs22"><span>02 · 2.2 m investigation</span><strong>Why did the loop stop correcting?</strong><p>Trace lost measurements and large commands, then compare stronger regularization on the same atmosphere.</p></a>
-<a href="#gain42"><span>03 · 42 m comparison</span><strong>Does lower gain help when correction is delayed?</strong><p>Compare whole-window image quality with a smaller late-run excursion.</p></a>
-<a href="#waffle42"><span>04 · 42 m investigation</span><strong>Where did the four corner spots come from?</strong><p>Trace the spots to weakly sensed checkerboard commands, then test a filter on four atmospheres.</p></a></section>
-<p class="scope-note"><a href="#methods-home">Model, limitations and experiment settings →</a></p></section><section aria-labelledby="studies-title" class="wrap section page-view" data-nav="studies" data-view="" hidden="" id="studies"><p class="eyebrow">Selected studies</p><span id="studies42-title"></span><h1 id="studies-title">Selected simulation results</h1><p class="lede">Follow the 2 m loop, then compare the three changes I tested: rejecting weak reconstruction modes at 2.2 m, filtering checkerboard mirror commands at 42 m and lowering the controller gain at 42 m.</p><div class="reading-list">
-<a href="#explore"><span>2 m · 1 s · synthetic detector model</span><strong>How does correction change an image?</strong><p>Follow the spot measurements through the mirror update and compare the resulting stellar images.</p></a>
-<a href="#ngs22"><span>2.2 m · 2 s · same-atmosphere comparison</span><strong>Why did the loop stop correcting?</strong><p>Raising the TSVD cutoff from 0.001 to 0.05 kept the loop reconstructing for all 1,500 frames.</p></a>
-<a href="#waffle42"><span>42 m · 1 s · four atmospheres</span><strong>Where did the four corner spots come from?</strong><p>Removing 96 weakly sensed checkerboard commands brought the corner light down to the halo level and raised the peak Strehl from 0.754 to 0.767.</p></a>
-<a href="#gain42"><span>42 m · 1 s · three paired atmospheres</span><strong>Does lower gain help when correction is delayed?</strong><p>Gain 0.3 gave the sharper mean image. Gain 0.2 reduced a late rise in the residual in one of the three atmospheres.</p></a></div><p class="scope-note"><a href="#methods-home">Model and experiment settings →</a></p></section><section aria-labelledby="methods-home-title" class="wrap section page-view" data-nav="methods-home" data-view="" hidden="" id="methods-home"><p class="eyebrow">Methods &amp; evidence</p><h1 id="methods-home-title">What is in the model?</h1><p class="lede">I calculate where the lenslet spots land, use their displacements to estimate a mirror correction, and propagate the remaining wavefront to the science image.</p>
-<div class="method-grid"><section><h2>Atmosphere and optics</h2><p>Frozen-flow phase screens translate across the pupil. The 2 m demo uses one screen; the 42 m model combines ten von Kármán layers. The sensor propagates lenslet spots to a detector model. DM shapes and reconstructors differ between configurations.</p><a href="#project">Atmosphere and implementation details →</a></section><section><h2>Timing and image metrics</h2><p>Each frame measures the residual with the mirror command already in place. For a long exposure I average intensities at fixed detector coordinates, then measure the peak. Image motion therefore affects long-exposure Strehl.</p><a href="#methods">Definitions and recording conventions →</a></section></div>
-<section class="panel" id="model-limitations"><h2>Limitations</h2>
-<h3>Closed-loop tests</h3>
-<p>The 2.2 m runs share one two-second atmosphere, including a slow dome layer. The traces show how weakly sensed modes amplified the commands as spots dropped out. The noise fluctuation that started the sequence remains unidentified. Only the stronger cutoff acted in the revised run; the recovery rule stayed inactive.</p>
-<p>For the 42 m gain and delay comparisons I used three paired atmospheric realizations. Frames within each run are correlated. The late rise at three frames of delay occurred in r2. Its cause is unresolved, and the saved early and late mean PSFs are available at gain 0.2 only. The damping calculation isolates static detector noise. In the faint-star run, changing flux also changed the measurement noise and the calibration.</p>
-<p>I chose the cutoff of the 42 m waffle filter on one atmosphere and checked it on three more. All four share the turbulence profile, guide-star flux, geometry and run length. The overview image and the 42 m replay still show the earlier reconstructor. <a href="#waffle42">Corner-spot study →</a></p>
-<h3>Telescopes and images</h3>
-<p>These are simulated telescopes. The 2.2 m pupil, mirror and camera are approximations and the model has no separate tip–tilt mirror. The 42 m geometry is the historical E-ELT design. Wind, mirror stroke, control settings and wavelength also change between the 2 m and 42 m runs. Their effect on the difference in Strehl remains coupled to aperture. The ±100 µm OPD stroke belongs to the 42 m model. Applying a published mechanical stroke to a mirror requires its travel convention and angle of incidence. Hardware calibration and segment phasing require separate measurements.</p>
-<p>For the Hubble and Webb image examples I convolved an observed template with the simulated PSF. The template carries its own resolution and noise. The Westerlund 2 example applies one on-axis PSF across its 4.109″ field. Light from bright stars outside the crop contributes near its edges.</p>
-<h3>Numerical checks</h3>
-<p>The 2 m sensor exceeded the small-signal linearity tolerance. In the historical 42 m run the iterative solver missed its command-space criterion. The gain study uses the Fourier-reference half-light radius because the production EE50 depends on focal sampling. <a href="evidence/verification-update-2026-11-02.md">Numerical checks and subsequent tests</a></p>
+  <figure class="opening-result">
+    <div class="opening-pair">
+      <div>
+        <img alt="Broad uncorrected 42 m point-source image" height="256" src="images/42m-mean-uncorrected.png" width="256"/>
+        <span>Uncorrected · Strehl 0.0023</span>
+      </div>
+      <div>
+        <img alt="Concentrated 42 m PSF after AO correction with the waffle filter" height="256" src="derived/waffle42-ee6f0f2b4825ab1c/mean-corrected-v2.png" width="256"/>
+        <span>Filtered AO · Strehl 0.767</span>
+      </div>
+    </div>
+    <figcaption>
+      <strong>Mean PSFs at 2.2 µm, historical 42 m pupil</strong>
+      <p>I averaged intensities over 0.2–1.0 s without recentering. Both PSFs span 1.20″ and share a logarithmic scale from 10⁻⁶ to 1 of the ideal peak.</p>
+      <p>Four diagonal spots appeared in the <a href="#replay42">original run</a>. <a href="#waffle42">Filtering 96 weakly sensed waffle modes</a> reduced their intensity to the halo level and raised peak Strehl from 0.754 to 0.767. The filter passed all five checks on three held-out atmospheres.</p>
+    </figcaption>
+  </figure>
+
+  <section aria-labelledby="result-summary">
+    <h2 id="result-summary">Selected results</h2>
+    <dl class="study-index">
+      <dt><a href="#ngs22-cause-title">Loop instability</a></dt>
+      <dd>The 2.2 m loop lost lock at 0.981 s. Raising the TSVD cutoff from 0.001 to 0.05 kept all 1,500 frames usable over the same two seconds, with no stroke clipping.</dd>
+      <dt><a href="#ngs22-off-axis">Off-axis imaging</a></dt>
+      <dd>With the same DM commands, long-exposure Strehl at 1.65 µm fell from 0.448 on axis to 0.338 at 20″ in the macOS repeat.</dd>
+      <dt><a href="#result-R2">Gain and stability</a></dt>
+      <dd>With two frames of delay, raising gain from 0.2 to 1.0 increased the corrected-to-uncorrected RMS ratio from 0.723 to 1.746. The higher gain amplified the disturbance.</dd>
+      <dt><a href="#gain42">42 m gain and delay</a></dt>
+      <dd>Gain 0.3 gave sharper mean images at both delays. Gain 0.2 reduced a late residual excursion in one of three atmospheres.</dd>
+      <dt><a href="#result-R1">Centroid precision</a></dt>
+      <dd>RMS error for accepted centroids fell from 0.199 to 0.0194 pixels as the photon count rose from 1,000 to 100,000 per subaperture.</dd>
+      <dt><a href="#result-R6">Analytical MCAO</a></dt>
+      <dd>The 8 m model put 63.5% of the on-axis H-band light within 50 mas. Tomography accounted for about half the residual variance.</dd>
+    </dl>
+  </section>
+  <p id="reading-title" class="links"><a href="#studies">All investigations</a> · <a href="#project">Simulation architecture</a> · <a href="#methods-home">Validation and limitations</a> · <a href="https://github.com/xhvoid/Shack-Hartmann-AO-Simulation/blob/main/docs/design-decisions.md">Design decisions</a> · <a href="https://github.com/xhvoid/Shack-Hartmann-AO-Simulation/blob/main/docs/reproducing.md">Reproduction guide</a></p>
+  <p class="hint">I use AI coding tools for development and numerical investigations in this independent project.</p>
 </section>
-<section class="panel" id="verification-summary"><h2>What I checked</h2>
-<ul><li><strong>2 m sensing.</strong> I applied a known tilt and compared the spot positions with the expected displacement. The response changed slightly with tilt amplitude.</li><li><strong>2 m fitting.</strong> On a static tilt, the fit to sensor measurements left 68% of the original RMS. Fitting the same 13 actuators directly to the pupil wavefront left 37%.</li><li><strong>42 m image width.</strong> I compared the production EE50 with a Fourier-interpolated measurement of the same image. The difference led me to use the Fourier value for the gain comparison.</li></ul>
-<p><a href="evidence/verification-update-2026-11-02.md">Current interpretation and limits →</a> · <a href="evidence/numerical-checks.md">Numerical-check summary and evidence →</a> · <a href="#studies42-history">Earlier 42 m experiments →</a></p></section>
-<section class="reading-list"><h2>Supporting material</h2>
-<a href="#galaxy-panel">NGC 1705 image replay →</a>
-<a href="#replay42"><strong>Replay the 42 m model</strong><p>Follow a stellar image through the 42 m loop.</p></a>
-<a href="#flux42"><strong>What changes with a fainter guide star?</strong><p>The fainter guide star gave a larger residual after the first second.</p></a>
-<a href="#delay42"><strong>Compare delays at fixed gain</strong><p>I held gain fixed and delayed the mirror command by one, two or three frames.</p></a>
-<a href="#c1-noise"><strong>Detector noise and damping</strong><p>I calculated how changing the damping changes noise in the reconstructed command.</p></a>
-<a href="#aperture-comparison"><strong>Aperture averaging and stroke</strong><p>Compare fluctuations across the pupil and inspect which mirror commands reached their stroke limit.</p></a>
-<a href="#appendix"><strong>Earlier experiments and source records</strong><p>Inspect the sensor response, reconstruction tests, atmosphere models and MCAO images.</p></a></section>
-<p class="scope-note"><a href="https://github.com/xhvoid/Shack-Hartmann-AO-Simulation/blob/main/docs/reproducing.md">Repeat an experiment or inspect a recording →</a></p></section>
+
+<section aria-labelledby="studies-title" class="wrap section page-view" data-nav="studies" data-view="" hidden="" id="studies">
+  <h1 id="studies-title">Investigations</h1>
+  <h2>Wavefront reconstruction</h2>
+  <dl class="study-index">
+    <dt><a href="#ngs22">2.2 m loss of lock</a></dt>
+    <dd>Missing slopes, weak singular modes and the last usable mirror command. <a href="#ngs22-control">Frame telemetry</a> · <a href="#ngs22-repair-title">TSVD settings</a> · <a href="#ngs22-off-axis">Off-axis PSFs</a></dd>
+    <dt><a href="#waffle42">42 m waffle modes</a></dt>
+    <dd>Projecting out one mode turned the spots into rings. I tested a family of modes next. <a href="#waffle42-tried-title">Rejected filters</a> · <a href="#waffle42-held-out-title">Held-out seeds</a></dd>
+    <dt><a href="#aperture-comparison">Aperture and stroke</a></dt>
+    <dd>A fixed 2 m patch within the 42 m pupil separates local fluctuations from the full-pupil average. <a href="#dm-stroke">Command clipping</a> · <a href="#elt-m4-stroke">M4 stroke conventions</a></dd>
+    <dt><a href="#topic-architecture">Computational efficiency</a></dt>
+    <dd>Lenslet batches, sparse operators, iterative reconstruction and PSF storage for the 42 m runs.</dd>
+  </dl>
+  <h2 id="studies42-title">Temporal error and detector noise at 42 m</h2>
+  <dl class="study-index">
+    <dt><a href="#delay42">Command delay</a></dt>
+    <dd>One to three queued frames at gain 0.3. The half-light radius increased with delay in all three atmospheres.</dd>
+    <dt><a href="#gain42">Gain and delay</a></dt>
+    <dd>At gain 0.2 the <a href="#gain42-late">late rise in r2</a> was smaller, but peak Strehl of the mean PSF fell. The cause of the rise remains open.</dd>
+    <dt><a href="#flux42">Guide-star flux</a></dt>
+    <dd>Two seconds of the same atmosphere at two fluxes. Each flux required its own calibration.</dd>
+    <dt><a href="#c1-noise">Reconstructor damping</a></dt>
+    <dd>The predicted noise reduction fell below the threshold for a closed-loop trial. I kept α = 0.001.</dd>
+  </dl>
+  <h2>Earlier experiments</h2>
+  <p><a href="#appendix">Records R1–R8</a> include sensor calibration, feedback, atmospheric profiles, the 12 m detector, repeated 42 m runs, analytical MCAO, HCIPy and sampling tests.</p>
+  <p class="links">Recordings and image examples · <a href="#explore">2 m loop</a> · <a href="#galaxy-panel">NGC 1705</a> · <a href="#ngs22-science">Westerlund 2</a> · <a href="#replay42">42 m loop</a></p>
+</section>
+
+<section aria-labelledby="methods-home-title" class="wrap section page-view" data-nav="methods-home" data-view="" hidden="" id="methods-home">
+  <h1 id="methods-home-title">Validation and limitations</h1>
+  <nav class="local-nav" aria-label="Validation sections">
+    <a href="#verification-summary">Numerical checks</a><a href="#model-comparison">Model comparisons</a><a href="#model-limitations">Limitations</a><a href="#methods">Definitions and provenance</a>
+  </nav>
+  <section id="verification-summary">
+    <h2>Numerical checks</h2>
+    <dl class="study-index">
+      <dt><a href="evidence/numerical-checks.md">2 m tilt response</a></dt>
+      <dd>I applied known tilts to the sensor. The one-pass coefficient varied by about 2.1% over 25–400 nm/m, exceeding the 0.1% linearity tolerance. An independent calculation reproduced the discrete sensor response.</dd>
+      <dt><a href="evidence/dm-fitting.json">Static DM fit</a></dt>
+      <dd>Fitting the 13 actuators to <a href="evidence/static-tilt.json">sensor measurements</a> left 68% of the input tilt RMS. Fitting the same actuators directly to the pupil wavefront left 37%. This test excludes noise, stroke constraints and loop dynamics.</dd>
+      <dt><a href="#studies42-history">42 m solver</a></dt>
+      <dd>The iterative solver missed its command-space criterion in the historical run. Later checks bounded the pupil-space error and left the original failures unresolved.</dd>
+      <dt><a href="evidence/verification-update-2026-11-02.md">42 m focal sampling</a></dt>
+      <dd>Production EE50 failed the padding convergence test. The Fourier estimate converged, so I used it for the <a href="#gain42">gain comparison</a>. The <a href="#result-R8">earlier sampling records</a> retain both configurations and their original scope.</dd>
+    </dl>
+    <p class="links"><a href="https://github.com/xhvoid/Shack-Hartmann-AO-Simulation/blob/main/docs/verification-summary.md">Component checks and numerical repairs</a> · <a href="evidence/verification-update-2026-11-02.md">Subsequent checks</a> · <a href="#appendix">Archived records</a></p>
+  </section>
+  <section id="model-comparison" class="panel">
+    <h2>Model comparisons</h2>
+    <p>In a separate 2 m test with detector noise and the stroke constraint removed, the three time-domain exposures gave 257–391 nm residual RMS. TIPTOP predicted 154 nm. Tilt accounted for 69% of the residual variance in the first exposure. Tilt alone does not establish the cause of the discrepancy.</p>
+    <p class="links"><a href="https://github.com/xhvoid/Shack-Hartmann-AO-Simulation/blob/main/docs/scao-comparison/README.md">2 m inputs and results</a> · <a href="https://github.com/xhvoid/Shack-Hartmann-AO-Simulation#comparison-with-tiptopp3">5, 12 and 42 m comparisons with P3</a></p>
+    <p>The <a href="#result-R7">1 m HCIPy comparison</a> used different optical implementations with a shared dense reconstructor. Agreement across the 52 tested quantities checks the optical components only.</p>
+  </section>
+  <section class="panel" id="model-limitations">
+    <h2>Limitations</h2>
+    <h3>Closed-loop tests</h3>
+    <p>The <a href="#ngs22">2.2 m runs</a> share a two-second atmosphere with a slow dome layer. Weakly sensed modes amplified the commands as spots dropped out. I could not identify the initial noise fluctuation. In the revised run only the cutoff affected the result. The recovery rule never activated.</p>
+    <p>The <a href="#gain42">42 m gain and delay study</a> has three paired atmospheric realizations. Frames within each run are correlated. The late rise at three frames of delay occurred in r2 and remains unexplained. Separate early and late mean PSFs are available only at gain 0.2.</p>
+    <p>The <a href="#c1-noise">damping calculation</a> isolates static detector noise. Reducing <a href="#flux42">guide-star flux</a> also changed the measurement noise and calibration.</p>
+    <p>I chose the <a href="#waffle42">waffle filter</a> on one atmosphere and checked it on three more. All four share the turbulence profile, flux, geometry and duration. The <a href="#overview">overview</a> uses the filtered mean PSF. The <a href="#replay42">42 m replay</a> retains the original commands.</p>
+    <h3>Telescopes and images</h3>
+    <p>The 2.2 m pupil, mirror and camera are approximations. The model has no separate tip–tilt mirror. The 42 m pupil follows the historical E-ELT design. Wind, stroke, control settings and wavelength all differ between the 2 m and 42 m runs, so the <a href="#aperture-comparison">Strehl comparison</a> cannot isolate aperture effects.</p>
+    <p>The 42 m model assumes a ±100 µm OPD limit. Converting a mechanical stroke requires the travel convention and angle of incidence. Hardware calibration and segment phasing require separate measurements.</p>
+    <p>The Hubble and Webb templates retain their own resolution and noise after convolution with the simulated PSFs. <a href="#ngs22-science">Westerlund 2</a> uses one on-axis PSF over 4.109″. Bright stars outside the crop contribute near the edges.</p>
+  </section>
+  <section class="panel">
+    <h2>Model and reproducibility</h2>
+    <p>The 2 m demonstration uses one frozen-flow screen. The historical 42 m model combines ten von Kármán layers. Both propagate lenslet spots to a detector. The DM influence functions and reconstructors differ.</p>
+    <p>Each exposure uses the mirror command already in place. I average intensities at fixed detector coordinates before measuring the peak, so image motion affects long-exposure Strehl.</p>
+    <p class="links"><a href="#project">Atmosphere and implementation</a> · <a href="#methods">Observable definitions and open questions</a> · <a href="https://github.com/xhvoid/Shack-Hartmann-AO-Simulation/blob/main/docs/reproducing.md">Reproduction guide</a> · <a href="#references">References</a></p>
+  </section>
+</section>
+
 <section aria-labelledby="explore-title" class="wrap section page-view" data-nav="explore" data-view="" hidden="" id="explore">
-<h1 id="explore-title">Explore the loop</h1>
-<p class="lede" id="explore-lede">I used a 2 m telescope to see how the mirror correction changed the image of a star. Over the last 0.8 s, the mean wavefront RMS fell from 396 to 266 nm. At 1.65 µm, the peak Strehl of the averaged image rose from 0.185 to 0.381.</p>
+<h1 id="explore-title">2 m closed-loop simulation</h1>
+<nav class="local-nav" aria-label="Simulation and recordings">
+  <a href="#curves-title">Time series</a><a href="#galaxy-panel">NGC 1705</a><a href="#binary-title">Binary</a><a href="#frame-data">Frame data</a><a href="#evidence-2m">Parameters</a>
+  <a href="#project">Architecture</a><a href="#ngs22">2.2 m comparison</a><a href="#replay42">42 m replay</a>
+</nav>
+<p class="lede" id="explore-lede">The 1 kHz loop uses a synthetic EMCCD and one frozen-flow layer. Over the final 0.8 s of the baseline run, correction reduced mean wavefront RMS from 396 to 266 nm and raised the Strehl of the mean PSF at 1.65 µm from 0.185 to 0.381.</p>
 <div aria-live="polite" class="status" id="status" role="status">Loading the dataset manifest…</div>
 <div class="error" hidden="" id="error" role="alert"></div>
-<section aria-labelledby="scenario-title" class="panel" hidden="">
-<h2 id="scenario-title">Choose a saved run</h2>
-<p class="hint">Each run changes one setting from the baseline.</p>
-<div class="groups" id="groups"></div>
-<div aria-live="polite" class="case-summary" id="case-summary"></div>
-</section>
+<details class="run-options" id="groups">
+  <summary>Recorded run · <span id="current-run">Baseline</span></summary>
+  <div class="run-picker">
+    <label id="scenario-title" for="case-picker">Configuration</label>
+    <select id="case-picker" disabled=""></select>
+    <span aria-live="polite" id="case-summary"></span>
+  </div>
+</details>
 <section aria-labelledby="viewer-title" class="panel">
 <div class="viewer-head">
 <h2 id="viewer-title">Wavefronts and images</h2>
@@ -95,9 +179,9 @@ function aoCodeUnavailable() {
 </fieldset>
 </div><div aria-label="Playback" class="transport" role="group">
 <button id="btn-restart" title="Restart at frame 0" type="button">Restart</button>
-<button id="btn-prev" title="Previous recorded frame" type="button">◀ Step</button>
+<button id="btn-prev" title="Previous recorded frame" type="button">Previous</button>
 <button aria-pressed="false" id="btn-play" type="button">Play</button>
-<button id="btn-next" title="Next recorded frame" type="button">Step ▶</button>
+<button id="btn-next" title="Next recorded frame" type="button">Next</button>
 <label class="seek">Seek <input id="seek" max="125" min="0" step="1" type="range" value="25"/></label>
 <label class="speed">One pass in <select id="duration"><option value="20">20 s</option></select></label>
 </div>
@@ -141,8 +225,10 @@ function aoCodeUnavailable() {
 <div class="rms-panel">
 <div aria-label="RMS values of the displayed frame or of the analysis window" class="rms-readout" id="rms-readout" role="group"></div>
 <p class="hint" id="rms-mode-note"></p>
-<p class="hint" id="rms-explanation">I fitted a plane to each residual wavefront and removed it to measure how much error remained after tip and tilt were removed. The dashed curve shows that RMS. The solid curves and the science images retain tilt.</p>
-</div></section><section aria-labelledby="galaxy-title" class="panel" id="galaxy-panel"><span id="image-examples"></span>
+<p class="hint" id="rms-explanation">For the tilt diagnostic I subtracted a fitted plane from each residual wavefront. All science images retain tip and tilt.</p>
+</div></section>
+
+<section aria-labelledby="galaxy-title" class="panel" id="galaxy-panel"><span id="image-examples"></span>
 <div class="viewer-head">
 <h2 id="galaxy-title">NGC 1705 through the simulated PSFs</h2>
 <fieldset class="segmented" id="galaxy-mode">
@@ -167,9 +253,9 @@ function aoCodeUnavailable() {
 <p class="mode-note" hidden="" id="galaxy-mode-note"></p>
 <div aria-label="Galaxy playback" class="transport" role="group">
 <button id="galaxy-restart" title="Restart at frame 0" type="button">Restart</button>
-<button id="galaxy-prev" title="Previous displayed sample" type="button">◀ Step</button>
+<button id="galaxy-prev" title="Previous displayed sample" type="button">Previous</button>
 <button aria-pressed="false" id="galaxy-play" type="button">Play</button>
-<button id="galaxy-next" title="Next displayed sample" type="button">Step ▶</button>
+<button id="galaxy-next" title="Next displayed sample" type="button">Next</button>
 <label class="seek">Sample <input id="galaxy-seek" max="125" min="0" step="1" type="range" value="25"/></label>
 <label class="speed">One pass in <select id="galaxy-duration"><option value="20">20 s</option></select></label>
 <label class="loop"><input id="galaxy-loop" type="checkbox"/> Loop the same recording (both panels)</label>
@@ -182,7 +268,7 @@ function aoCodeUnavailable() {
 <pre class="pre" id="galaxy-meta"></pre>
 </details>
 </section><section class="panel"><details>
-<summary id="binary-title">Simple point-source comparison</summary>
+<summary id="binary-title">Synthetic binary, 334 mas separation</summary>
 <p class="hint" id="binary-label">I placed two point sources 334 mas apart, with the brighter one twice as bright as its companion. The two output panels show the pair through the uncorrected and corrected mean PSFs.</p>
 <div class="binary">
 <figure class="map obs"><div class="zoomwrap"><img alt="Input binary scene reference" height="312" id="scene-img" width="312"/></div><figcaption><strong>Input scene (shared)</strong><span id="scene-caption"></span></figcaption></figure>
@@ -193,7 +279,7 @@ function aoCodeUnavailable() {
 <p class="hint" id="binary-note"></p>
 </details></section>
 <section aria-labelledby="curves-title" class="panel">
-<h2 id="curves-title">How the loop changes over time</h2>
+<h2 id="curves-title">Wavefront RMS and Strehl</h2>
 <p class="hint" id="curves-hint">The shaded region is the first 0.2 s. I used the subsequent 0.8 s for the averages.</p>
 <div class="charts">
 <figure class="chart"><canvas aria-label="RMS against frame-start time" height="240" id="chart-rms" role="img" width="640"></canvas><figcaption>The solid curves give the atmospheric and residual wavefront RMS. The dashed curve gives the residual RMS after removing tip and tilt.</figcaption></figure>
@@ -202,14 +288,14 @@ function aoCodeUnavailable() {
 </div>
 <p aria-live="polite" class="current-frame" id="current-frame"></p>
 <details>
-<summary>Data table and downloads for this case</summary>
+<summary id="frame-data">Per-frame values and downloads</summary>
 <div class="downloads" id="downloads"></div>
 <p class="table-title" id="frame-table-title"></p>
 <div aria-labelledby="frame-table-title" class="table-scroll" id="frame-table" role="region" tabindex="0"></div>
 </details>
 </section>
 <details aria-labelledby="summary-title" class="panel">
-<summary id="summary-title">Baseline analysis-window summary</summary>
+<summary id="summary-title">Analysis-window summary</summary>
 <p class="table-title" id="summary-table-title"></p>
 <div aria-labelledby="summary-table-title" class="table-scroll" id="summary-table" role="region" tabindex="0"></div>
 <p class="hint" id="pairing-note"></p>
@@ -218,13 +304,13 @@ function aoCodeUnavailable() {
 <div aria-labelledby="blocks-title" class="table-scroll" id="blocks-table" role="region" tabindex="0"></div>
 <p class="hint" id="blocks-note"></p></details>
 <section aria-labelledby="details-title" class="panel">
-<h2 id="details-title">Model, metric definitions and source records</h2>
-<details><summary>How the frames and images are defined</summary><div class="prose" id="model-notes"></div></details>
+<h2 id="details-title">Model, observables and source records</h2>
+<details><summary>Frame timing and image formation</summary><div class="prose" id="model-notes"></div></details>
 <details><summary>Provenance of this case</summary><pre class="pre" id="provenance"></pre></details>
 <details><summary>Scene and observation metadata</summary><pre class="pre" id="observation-meta"></pre></details>
 </section>
 <details aria-labelledby="evidence-2m-title" class="setup-notes" id="evidence-2m">
-<summary id="evidence-2m-title">Setup · selected 2 m case</summary>
+<summary id="evidence-2m-title">2 m model settings</summary>
 <p class="evidence-kind">Synthetic 2 m model · frame-by-frame SCAO simulation</p>
 <dl class="evidence-grid">
 <div><dt>Pupil / spatial sampling</dt><dd id="e2-pupil">Loading selected-case parameters…</dd></div>
@@ -237,36 +323,36 @@ function aoCodeUnavailable() {
 
 
 <details><summary>Full selected-case parameters</summary><ul class="params" id="case-parameters"></ul></details>
-<p class="hint">Mirror commands are given as optical path difference (OPD). <a href="#details-title">Frame definitions and settings →</a></p>
-</details><p class="case-ending">After I subtracted the fitted tilt from the residual, the mean per-frame RMS fell from 266 to 190 nm. <a href="#verification-summary">See the tilt response of the sensor and mirror →</a></p></section>
-<section aria-labelledby="project-title" class="wrap section page-view" data-nav="methods-home" data-view="" hidden="" id="project"><p class="breadcrumb"><a href="#methods-home">← Methods &amp; evidence</a></p>
-<h1 id="project-title">Building the simulation</h1>
-<p class="lede">I tested the phase screens first, then compared how the loop corrected one moving layer and a ten-layer atmosphere.</p>
+<p class="hint">Mirror commands are given as optical path difference (OPD). <a href="#details-title">Frame definitions and settings</a></p>
+</details><p class="case-ending">In the baseline run, removing fitted tilt reduced the mean per-frame residual RMS from 266 to 190 nm. <a href="#verification-summary">Sensor and mirror tilt response</a></p></section>
+<section aria-labelledby="project-title" class="wrap section page-view" data-nav="explore" data-view="" hidden="" id="project"><p class="breadcrumb"><a href="#explore">Simulation</a></p>
+<h1 id="project-title">Simulation architecture</h1>
+<p class="lede">The 2 m and 42 m runs share a frame-by-frame control loop. They differ in atmospheric sampling, DM geometry and reconstruction.</p>
 <div aria-label="Project topics" class="topic-nav" role="group">
 <button aria-controls="topic-atmosphere" aria-pressed="true" class="node" data-topic="atmosphere" type="button">Ten-layer atmosphere</button>
 <button aria-controls="topic-architecture" aria-pressed="false" class="node" data-topic="architecture" type="button">42 m architecture</button>
 <button aria-controls="topic-checks" aria-pressed="false" class="node" data-topic="checks" type="button">Checks &amp; limits</button>
 </div>
 <section aria-labelledby="atmosphere-title" class="panel topic-panel" id="topic-atmosphere">
-<div class="topic-split"><div><h2 id="atmosphere-title">Combining ten moving layers</h2><p>I generated one von Kármán phase screen per layer, moved it at the specified wind speed and added its optical path difference to the on-axis pupil. The ten layer weights and winds come from the ESO design reference.</p><p>In a separate noise-free 2 m comparison, the mean residual was 293.7 nm with one layer and 325.3 nm with ten. The two atmospheric profiles used slightly different Fried lengths.</p><a href="#result-R3">Detailed atmosphere records →</a></div>
+<div class="topic-split"><div><h2 id="atmosphere-title">Frozen-flow turbulence</h2><p>Each von Kármán phase screen translates at its layer wind speed. The on-axis pupil receives the sum of the layer OPDs. The ten layer weights and winds come from the ESO design reference.</p><p>In a separate noise-free 2 m comparison, the mean residual was 293.7 nm with one layer and 325.3 nm with ten. The two atmospheric profiles used slightly different Fried lengths.</p><a href="#result-R3">Detailed atmosphere records</a></div>
 <div class="layer-diagram"><h3>Ten-layer profile used in the 42 m recording</h3><div aria-label="Layer altitudes, turbulence fractions and wind speeds" id="layer-profile"></div><p class="hint">r₀ = 0.13 m at 500 nm · L₀ = 25 m<br/>Bar length shows normalized turbulence weight; height is labelled, not drawn to scale.</p></div></div>
 <details><summary>Structure-function check</summary><p class="hint">I compared the phase structure function from 256 screens with the von Kármán reference at each separation.</p><figure class="chart"><canvas aria-label="Recorded structure-function ratio against separation" height="260" id="atmosphere-structure" role="img" width="760"></canvas><figcaption id="structure-caption">The structure-function comparison loads with this section.</figcaption></figure></details>
 </section>
 <section aria-labelledby="architecture-title" class="panel topic-panel" hidden="" id="topic-architecture">
-<div class="topic-split"><div><h2 id="architecture-title">Keeping larger runs manageable</h2><p>For the 42 m pupil I propagated the lenslet spots in batches and used a sparse response matrix to reconstruct mirror commands. I accumulated the science image one intensity frame at a time.</p><a href="#replay42">Open the recorded 42 m experiment →</a></div><ol class="architecture-steps"><li><strong>Local lenslet calculations</strong><span>Propagate detector spots in bounded batches.</span></li><li><strong>Sparse response and DM operators</strong><span>Retain the local couplings used by calibration and reconstruction.</span></li><li><strong>Iterative reconstruction</strong><span>Solve for commands without dense global inversion.</span></li><li><strong>Streaming image accumulation</strong><span>Average intensities while retaining selected full-grid PSFs for replay.</span></li></ol></div>
+<div class="topic-split"><div><h2 id="architecture-title">Sparse reconstruction at 42 m</h2><p>The 42 m model uses 84 × 84 lenslets and an 85 × 85 actuator grid. I used the locality of the DM response to store the calibration as a sparse matrix.</p><a href="#replay42">42 m recording</a></div><ol class="architecture-steps"><li><strong>Local lenslet calculations</strong><span>Propagate detector spots in bounded batches.</span></li><li><strong>Sparse response and DM operators</strong><span>Retain the local couplings used by calibration and reconstruction.</span></li><li><strong>Iterative reconstruction</strong><span>LSMR solves the damped least-squares problem without a dense inverse.</span></li><li><strong>Streaming image accumulation</strong><span>Average intensities while retaining selected full-grid PSFs for replay.</span></li></ol></div>
 </section>
 <section aria-labelledby="checks-title" class="panel topic-panel" hidden="" id="topic-checks">
 <h2 id="checks-title">Numerical checks and limitations</h2>
-<div class="evidence-grid"><div><h3>Sensor response</h3><p>Calibrated tilt response and centroid precision in tutorial configurations.</p><a href="#result-R1">Sensor checks →</a></div><div><h3>Native and HCIPy components</h3><p>I compared the two optical paths on the same 1 m pupil and reconstructor.</p><a href="#result-R7">Backend comparison →</a></div><div><h3>Numerical sampling</h3><p>I refined the pupil, lenslet and focal grids and compared the changes in peak Strehl and half-light radius.</p><a href="#result-R8">Sampling records →</a></div></div>
+<div class="evidence-grid"><div><h3>Sensor response</h3><p>Calibrated tilt response and centroid precision in tutorial configurations.</p><a href="#result-R1">Sensor checks</a></div><div><h3>Native and HCIPy components</h3><p>I compared the two optical paths on the same 1 m pupil and reconstructor.</p><a href="#result-R7">Backend comparison</a></div><div><h3>Numerical sampling</h3><p>I refined the pupil, lenslet and focal grids and compared the changes in peak Strehl and half-light radius.</p><a href="#result-R8">Sampling records</a></div></div>
 
 </section>
 </section>
-<section aria-labelledby="replay42-title" class="wrap section page-view" data-nav="methods-home" data-view="" hidden="" id="replay42"><p class="breadcrumb"><a href="#methods-home">← Methods &amp; evidence</a></p>
-<h1 id="replay42-title">Replay a larger AO loop</h1>
-<p class="lede">I propagated ten moving turbulent layers across the historical 42 m pupil and ran the loop at 500 Hz. Over the last 0.8 s, the mean wavefront RMS fell from 1,566 nm before correction to 187 nm after correction. At 2.2 µm the peak Strehl of the averaged image rose from 0.0023 to 0.754.</p>
-<p class="hint">The replay shows 126 snapshots from the 500-frame run. The numerical curves include every frame. I calculated the means over frames 100–499.</p>
-<p class="hint">I used an annular pupil based on the <a href="https://www.eso.org/sci/facilities/eelt/science/drm/tech_data/telescope/">historical 42 m E-ELT reference design</a>. <a href="https://elt.eso.org/about/">Current 39 m ELT design →</a></p>
-<p class="hint r42-jumps"><a href="#evidence-42m">42 m setup ↓</a> · <a href="#c1-noise">A separate detector-noise calculation ↓</a> · <a href="#flux42">Fainter guide star, 2 s ↓</a> · <a href="#delay42">Controller delay ↓</a> · <a href="#gain42">Integrator gain and delay ↓</a> · <a href="#waffle42">Corner spots in the mean image →</a> · <a href="#replay42-methods">Full configuration and checks →</a></p>
+<section aria-labelledby="replay42-title" class="wrap section page-view" data-nav="explore" data-view="" hidden="" id="replay42"><p class="breadcrumb"><a href="#explore">Simulation</a></p>
+<h1 id="replay42-title">42 m closed-loop recording</h1>
+<p class="lede">This is the original 500 Hz run with ten moving layers, before the <a href="#waffle42">waffle filter</a>. Over the final 0.8 s, mean wavefront RMS fell from 1,566 to 187 nm and peak Strehl of the mean PSF at 2.2 µm rose from 0.0023 to 0.754.</p>
+<p class="hint">The replay samples 126 of 500 frames. The curves include every frame. The means use frames 100–499.</p>
+<p class="hint">I used an annular pupil based on the <a href="https://www.eso.org/sci/facilities/eelt/science/drm/tech_data/telescope/">historical 42 m E-ELT reference design</a>. <a href="https://elt.eso.org/about/">Current 39 m ELT design</a></p>
+<p class="hint r42-jumps"><a href="#evidence-42m">42 m setup</a> · <a href="#c1-noise">Detector noise</a> · <a href="#flux42">Fainter guide star, 2 s</a> · <a href="#delay42">Controller delay</a> · <a href="#gain42">Integrator gain and delay</a> · <a href="#waffle42">Waffle modes</a> · <a href="#replay42-methods">Full configuration and checks</a></p>
 <div class="status" id="r42-status" role="status">The 42 m recording loads when this section is in view.</div><div class="error" hidden="" id="r42-error" role="alert"></div>
 <section aria-labelledby="r42-viewer-title" class="panel r42-keys" id="r42-viewer">
 <div class="viewer-head"><h2 id="r42-viewer-title">Wavefronts and images</h2><fieldset class="segmented"><legend>Image panels show</legend><label><input checked="" disabled="" name="r42-mode" type="radio" value="frame"/> This frame (instantaneous)</label><label><input disabled="" name="r42-mode" type="radio" value="mean"/> Mean intensity, frames 100–499</label></fieldset></div>
@@ -291,12 +377,12 @@ function aoCodeUnavailable() {
 <div class="colorbar-block"><canvas aria-hidden="true" height="200" id="r42-cbar-psf" width="24"></canvas><div class="cbar-labels" id="r42-psf-labels"></div><p class="cbar-note">Fixed log intensity / ideal peak, at 2.2 µm. Both panels share this scale; crops are not renormalized.</p></div>
 </div>
 <p class="mode-note" id="r42-mode-note"></p>
-<div aria-label="42 m playback" class="transport r42-transport" role="group"><button aria-label="First recorded frame" disabled="" id="r42-restart">⏮ First</button><button disabled="" id="r42-prev">◀ Step</button><button aria-pressed="false" disabled="" id="r42-play">Play</button><button disabled="" id="r42-next">Step ▶</button><button aria-label="Final recorded frame" disabled="" id="r42-end">Final ⏭</button><label class="seek">Seek <input aria-valuetext="frame 100, 0.200 s" disabled="" id="r42-seek" max="125" min="0" step="1" type="range" value="25"/></label><output class="r42-time" for="r42-seek" id="r42-time">—</output><label class="r42-speed">Presentation <select disabled="" id="r42-speed"><option value="10">10× slower</option><option selected="" value="20">20× slower</option><option value="40">40× slower</option></select></label></div>
+<div aria-label="42 m playback" class="transport r42-transport" role="group"><button aria-label="First recorded frame" disabled="" id="r42-restart">First</button><button disabled="" id="r42-prev">Previous</button><button aria-pressed="false" disabled="" id="r42-play">Play</button><button disabled="" id="r42-next">Next</button><button aria-label="Final recorded frame" disabled="" id="r42-end">Last</button><label class="seek">Seek <input aria-valuetext="frame 100, 0.200 s" disabled="" id="r42-seek" max="125" min="0" step="1" type="range" value="25"/></label><output class="r42-time" for="r42-seek" id="r42-time">—</output><label class="r42-speed">Presentation <select disabled="" id="r42-speed"><option value="10">10× slower</option><option selected="" value="20">20× slower</option><option value="40">40× slower</option></select></label></div>
 <p class="hint">With a replay control selected, use the arrow keys to step, Home and End to jump, and K to play or pause.<span id="r42-motion-note"></span></p>
 <p class="frame-readout" id="r42-readout"></p><p class="hint">The wavefront maps and RMS follow the selected frame. The mean-image option displays the exposure over frames 100–499.</p>
 <p aria-live="polite" class="visually-hidden" id="r42-live"></p>
 </section>
-<section aria-labelledby="r42-metrics-title" class="panel"><h2 id="r42-metrics-title">How the loop changes over time</h2><p class="hint">I plotted all 500 frames and averaged the 400 frames after the shaded startup interval.</p><div class="charts"><figure class="chart"><canvas aria-label="42 m atmosphere and residual RMS over time" height="220" id="r42-chart-rms" role="img" width="900"></canvas><figcaption>Atmosphere and total pre-update residual, nm OPD; piston removed and tilt retained.</figcaption></figure><figure class="chart"><canvas aria-label="42 m instantaneous Strehl over time" height="220" id="r42-chart-strehl" role="img" width="900"></canvas><figcaption>Instantaneous peak Strehl at 2.2 µm, pre-update. The cursor marks the selected recorded frame.</figcaption></figure></div><div class="rms-readout"><p class="rms-head">Analysis window · 0.8 s · frames 100–499 · 400 equal weights</p><dl class="rms-values"><div><dt>Mean instantaneous atmosphere RMS</dt><dd id="r42-mean-rms-u">—</dd></div><div><dt>Mean instantaneous pre-update residual RMS</dt><dd id="r42-mean-rms-c">—</dd></div><div><dt>Peak Strehl of mean AO intensity PSF</dt><dd id="r42-mean-strehl">—</dd></div></dl></div><p class="takeaway">I averaged the 2.2 µm images from 0.2 to 1.0 s. Each full subaperture received 10⁵ detected electrons per 2 ms exposure.</p></section>
+<section aria-labelledby="r42-metrics-title" class="panel"><h2 id="r42-metrics-title">Wavefront RMS and Strehl</h2><p class="hint">I plotted all 500 frames and averaged the 400 frames after the shaded startup interval.</p><div class="charts"><figure class="chart"><canvas aria-label="42 m atmosphere and residual RMS over time" height="220" id="r42-chart-rms" role="img" width="900"></canvas><figcaption>Atmosphere and total pre-update residual, nm OPD; piston removed and tilt retained.</figcaption></figure><figure class="chart"><canvas aria-label="42 m instantaneous Strehl over time" height="220" id="r42-chart-strehl" role="img" width="900"></canvas><figcaption>Instantaneous peak Strehl at 2.2 µm, pre-update. The cursor marks the selected recorded frame.</figcaption></figure></div><div class="rms-readout"><p class="rms-head">Analysis window · 0.8 s · frames 100–499 · 400 equal weights</p><dl class="rms-values"><div><dt>Mean instantaneous atmosphere RMS</dt><dd id="r42-mean-rms-u">—</dd></div><div><dt>Mean instantaneous pre-update residual RMS</dt><dd id="r42-mean-rms-c">—</dd></div><div><dt>Peak Strehl of mean AO intensity PSF</dt><dd id="r42-mean-strehl">—</dd></div></dl></div><p class="takeaway">I averaged the 2.2 µm images from 0.2 to 1.0 s. Each full subaperture received 10⁵ detected electrons per 2 ms exposure.</p></section>
 <details aria-labelledby="r42-assumptions-title" class="setup-notes" id="evidence-42m">
 <summary id="r42-assumptions-title">42 m optical and control settings</summary>
 <p class="evidence-kind">Historical pupil geometry, published atmosphere inputs and assumed hardware parameters</p>
@@ -310,52 +396,52 @@ function aoCodeUnavailable() {
 </dl>
 
 
-<p class="hint">The model uses an annular pupil and a mirror command limit of ±100 µm OPD. <a href="#dm-stroke">Compare the requested mirror commands →</a> · <a href="#replay42-methods">Run settings and records →</a></p>
+<p class="hint"><a href="#dm-stroke">Requested mirror commands and stroke limits</a> · <a href="#replay42-methods">Run settings and records</a></p>
 </details>
 <section aria-labelledby="r42-binary-title" class="panel r42-keys">
-<h2 id="r42-binary-title">Observed binary with additional simulated blur</h2><p class="takeaway">I convolved an HST F775W image of the binary with each 2.2 µm PSF. In the uncorrected mean image the stars blend into one patch. In the corrected image I can distinguish the two peaks.</p><p class="hint">2MASS J0746425+200032 AB · HST/ACS HRC F775W · 2002-10-21. All three panels share one angular scale and one fixed brightness mapping.</p>
+<h2 id="r42-binary-title">HST binary convolved with the simulated PSFs</h2><p class="takeaway">I convolved an HST F775W image of the binary with each 2.2 µm PSF. The corrected mean image resolves two peaks. They blend together in the uncorrected image.</p><p class="hint">2MASS J0746425+200032 AB · HST/ACS HRC F775W · 2002-10-21. All three panels share one angular scale and one fixed brightness mapping.</p>
 <div class="r42-binary-grid">
 <figure class="map"><div class="r42-picture"><canvas aria-label="Observed HST binary template" height="256" id="r42-source" role="img" width="256"></canvas><span class="r42-scale"><i></i>0.2″</span></div><figcaption><strong>Observed HST template</strong><span>original HST resolution and noise retained</span></figcaption></figure>
 <figure class="map"><div class="r42-picture"><canvas aria-label="HST template with additional blur from the uncorrected simulation PSF" height="256" id="r42-binary-u" role="img" width="256"></canvas><span class="r42-scale"><i></i>0.2″</span></div><figcaption><strong>Template + uncorrected PSF</strong><span>observed template ∗ zero-DM PSF</span></figcaption></figure>
 <figure class="map"><div class="r42-picture"><canvas aria-label="HST template with additional blur from the corrected simulation PSF" height="256" id="r42-binary-c" role="img" width="256"></canvas><span class="r42-scale"><i></i>0.2″</span></div><figcaption><strong>Template + corrected PSF</strong><span>observed template ∗ corrected PSF</span></figcaption></figure>
 </div>
 <p class="frame-readout" id="r42-photo-readout"></p>
-<div aria-label="42 m binary playback" class="transport r42-transport" role="group"><button aria-label="First recorded frame" disabled="" id="r42-photo-restart">⏮ First</button><button disabled="" id="r42-photo-prev">◀ Step</button><button aria-pressed="false" disabled="" id="r42-photo-play">Play</button><button disabled="" id="r42-photo-next">Step ▶</button><button aria-label="Final recorded frame" disabled="" id="r42-photo-end">Final ⏭</button><label class="seek">Seek <input aria-valuetext="frame 100, 0.200 s" disabled="" id="r42-photo-seek" max="125" min="0" step="1" type="range" value="25"/></label></div>
-<p class="hint">HST/ACS HRC programme 9451, NASA and ESA, via MAST. <a href="#replay42-source">Source image and preparation →</a></p>
+<div aria-label="42 m binary playback" class="transport r42-transport" role="group"><button aria-label="First recorded frame" disabled="" id="r42-photo-restart">First</button><button disabled="" id="r42-photo-prev">Previous</button><button aria-pressed="false" disabled="" id="r42-photo-play">Play</button><button disabled="" id="r42-photo-next">Next</button><button aria-label="Final recorded frame" disabled="" id="r42-photo-end">Last</button><label class="seek">Seek <input aria-valuetext="frame 100, 0.200 s" disabled="" id="r42-photo-seek" max="125" min="0" step="1" type="range" value="25"/></label></div>
+<p class="hint">HST/ACS HRC programme 9451, NASA and ESA, via MAST. <a href="#replay42-source">Source image and preparation</a></p>
 </section></section>
-<section aria-labelledby="aperture-comparison-title" class="wrap section page-view" data-nav="methods-home" data-view="" hidden="" id="aperture-comparison"><p class="breadcrumb"><a href="#methods-home">← Methods &amp; evidence</a></p>
-<h1 id="aperture-comparison-title">Why does the 42 m atmosphere look steadier?</h1>
-<p class="lede">The 42 m wavefront kept moving even when its RMS barely changed. I selected a fixed 2 m patch inside the large pupil and measured how its RMS varied over the same times as the 2 m baseline.</p>
+<section aria-labelledby="aperture-comparison-title" class="wrap section page-view" data-nav="studies" data-view="" hidden="" id="aperture-comparison"><p class="breadcrumb"><a href="#studies">Investigations</a></p>
+<h1 id="aperture-comparison-title">Aperture averaging and mirror stroke</h1>
+<p class="lede">The full-pupil RMS barely varied while the 42 m wavefront kept moving. I compared a fixed 2 m patch of that pupil with the separate 2 m run at matching times.</p>
 <section aria-labelledby="comparison-observation-title" class="panel comparison-intro">
-<h2 id="comparison-observation-title">Comparing the whole-pupil RMS</h2>
+<h2 id="comparison-observation-title">Full-pupil RMS</h2>
 <p class="takeaway">I compared each whole-pupil RMS with its value 40 ms later, dividing the larger by the smaller. The largest ratio was <strong>1.51 for the 2 m pupil</strong> and <strong>1.009 for the 42 m pupil</strong>. At 100 ms the corresponding ratios were 2.15 and 1.021.</p>
-<div class="comparison-columns"><div><h3>Both recordings last one second.</h3><p>I used all 1,000 frames of the 2 m recording and all 500 frames of the 42 m recording to compare equal time intervals.</p><p>A layer moving at 10 m/s travels five 2 m pupil diameters in one second, or 0.24 of a 42 m diameter. A whole-pupil RMS therefore averages over different spatial scales.</p></div><div><h3>The original displays use different scales.</h3><p>The 2 m replay uses a ±1.95 µm OPD scale. The 42 m replay uses ±6.7 µm and averages each 4 × 4 group of pixels for display.</p><p>Subtracting the 42 m wavefront at 0.200 s from the one at 0.700 s gave a difference RMS of 1,851 nm, even though the individual frames had similar RMS values.</p></div></div>
+<div class="comparison-columns"><div><h3>Time sampling over one second</h3><p>I used all 1,000 frames of the 2 m recording and all 500 frames of the 42 m recording to compare equal time intervals.</p><p>A layer moving at 10 m/s travels five 2 m pupil diameters in one second, or 0.24 of a 42 m diameter. A whole-pupil RMS therefore averages over different spatial scales.</p></div><div><h3>Display scales</h3><p>The 2 m replay uses a ±1.95 µm OPD scale. The 42 m replay uses ±6.7 µm and averages each 4 × 4 group of pixels for display.</p><p>Subtracting the 42 m wavefront at 0.200 s from the one at 0.700 s gave a difference RMS of 1,851 nm, even though the individual frames had similar RMS values.</p></div></div>
 </section>
 <section aria-labelledby="comparison-experiment-title" class="panel">
-<h2 id="comparison-experiment-title">Comparing the same 2 m footprint</h2>
+<h2 id="comparison-experiment-title">Matched 2 m pupils</h2>
 <p>I placed a 2 m circle at <strong>(10, 0) m</strong> inside the clear part of the 42 m pupil. At each matched time I sampled this patch on the same 52 × 52 grid as the 2 m baseline, removed piston and kept tilt. Both maps use the same <strong>±2,500 nm OPD</strong> colour scale.</p>
-<p class="hint">I used bilinear interpolation to sample the 42 m wavefront on the 2 m grid.</p>
+<p class="hint">The patch uses bilinear interpolation on the 2 m grid.</p>
 <div class="status" id="comparison-status" role="status">The comparison figures load when this section is in view.</div><div class="error" hidden="" id="comparison-error" role="alert"></div>
 <div aria-label="Wavefront comparison time separation" class="comparison-controls" role="group">
 <span>Time separation</span><button aria-pressed="false" data-comparison-lag="8" disabled="" type="button">8 ms</button><button aria-pressed="true" data-comparison-lag="100" disabled="" type="button">100 ms</button><button aria-pressed="false" data-comparison-lag="500" disabled="" type="button">500 ms</button>
 </div>
-<figure class="comparison-figure"><a id="comparison-map-full" rel="noopener" target="_blank"><img alt="Two rows of wavefront maps: separate 2 m baseline above, fixed 2 m crop from 42 m below; earlier and later maps and their difference." height="1292" hidden="" id="comparison-map" width="1904"/></a><figcaption id="comparison-map-caption">Each row shows t = 0.200 s, the later frame, and later minus earlier. All panels share one color scale; open the image for full resolution.</figcaption></figure>
-<details id="comparison-location"><summary>Where is the patch in the 42 m pupil?</summary><figure class="comparison-figure comparison-location"><img alt="A 2 m diameter circle at x=10 m, y=0 m, away from the central obstruction and the outer pupil edge." height="880" hidden="" id="comparison-location-image" width="960"/><figcaption>This location was selected from the pupil geometry before inspecting the patch values and held fixed throughout the recording.</figcaption></figure></details>
-<details id="comparison-animation"><summary>Watch the synchronized wavefronts and 8 ms differences</summary><p class="hint">Top: separate 2 m baseline. Bottom: the 42 m patch. Left: the current wavefront. Right: its change over the next 8 ms. The same ±2500 nm scale covers every panel.</p><div class="comparison-controls"><button aria-pressed="false" disabled="" id="comparison-animation-toggle" type="button">Play comparison</button><span class="hint">20× slower · 99 saved samples · repeats the same record</span></div><figure class="comparison-figure comparison-movie"><img alt="Synchronized 2 m wavefront comparison and next-frame differences at 8 ms spacing." height="745" hidden="" id="comparison-animation-image" width="820"/><figcaption id="comparison-animation-caption">Stopped. Playback uses t = 0.200–0.984 s; the final difference uses the recorded 0.992 s frame. Stopping returns to the first-frame preview.</figcaption></figure></details>
+<figure class="comparison-figure"><a id="comparison-map-full" rel="noopener" target="_blank"><img alt="Two rows of wavefront maps: separate 2 m baseline above, fixed 2 m crop from 42 m below; earlier and later maps and their difference." height="1292" hidden="" id="comparison-map" width="1903"/></a><figcaption id="comparison-map-caption">Each row shows t = 0.200 s, the later frame, and later minus earlier. All panels share one color scale; open the image for full resolution.</figcaption></figure>
+<details id="comparison-location"><summary>Patch position in the 42 m pupil</summary><figure class="comparison-figure comparison-location"><img alt="A 2 m diameter circle at x=10 m, y=0 m, away from the central obstruction and the outer pupil edge." height="880" hidden="" id="comparison-location-image" width="960"/><figcaption>This location was selected from the pupil geometry before inspecting the patch values and held fixed throughout the recording.</figcaption></figure></details>
+<details id="comparison-animation"><summary>Synchronized wavefronts and 8 ms differences</summary><p class="hint">Top: separate 2 m baseline. Bottom: the 42 m patch. Left: the current wavefront. Right: its change over the next 8 ms. The same ±2500 nm scale covers every panel.</p><div class="comparison-controls"><button aria-pressed="false" disabled="" id="comparison-animation-toggle" type="button">Play comparison</button><span class="hint">20× slower · 99 saved samples · repeats the same record</span></div><figure class="comparison-figure comparison-movie"><img alt="Synchronized 2 m wavefront comparison and next-frame differences at 8 ms spacing." height="745" hidden="" id="comparison-animation-image" width="820"/><figcaption id="comparison-animation-caption">Stopped. Playback uses t = 0.200–0.984 s; the final difference uses the recorded 0.992 s frame. Stopping returns to the first-frame preview.</figcaption></figure></details>
 </section>
 <section aria-labelledby="comparison-results-title" class="panel">
-<h2 id="comparison-results-title">The local fluctuations are comparable</h2>
+<h2 id="comparison-results-title">Local RMS fluctuations</h2>
 <p>I divided the temporal standard deviation of the pupil RMS by its mean over 400 matched frames. It was <strong>1.4%</strong> over the full 42 m pupil, <strong>29.3%</strong> inside its 2 m patch, and <strong>25.6%</strong> in the separate 2 m run. Averaging over the full aperture hid local changes that were clear in the patch.</p>
-<div class="comparison-table-scroll"><table class="comparison-table"><caption>Existing recordings · matching 2 ms samples · piston removed, tilt retained</caption><thead><tr><th scope="col">Quantity</th><th scope="col">2 m baseline</th><th scope="col">42 m: 2 m patch</th></tr></thead><tbody id="comparison-table-body"><tr><td colspan="3">Loading the recorded comparison statistics…</td></tr></tbody></table></div>
+<div class="comparison-table-scroll" tabindex="0" role="region" aria-label="Pupil RMS and difference statistics"><table class="comparison-table"><caption>Existing recordings · matching 2 ms samples · piston removed, tilt retained</caption><thead><tr><th scope="col">Quantity</th><th scope="col">2 m baseline</th><th scope="col">42 m: 2 m patch</th></tr></thead><tbody id="comparison-table-body"><tr><td colspan="3">Loading the recorded comparison statistics…</td></tr></tbody></table></div>
 <p class="hint">Difference RMS is √⟨[W(t + Δt) − W(t)]²⟩ over the common pupil and every available time pair. There are 396, 350 and 150 pairs at 8, 100 and 500 ms. The figures above show one pair starting at 0.200 s, so their RMS values can differ from these whole-window statistics.</p>
 <figure class="comparison-figure"><a id="comparison-temporal-full" rel="noopener" target="_blank"><img alt="Time traces of pupil RMS, RMS of wavefront differences versus time separation, and spatial correlation versus time separation." height="799" hidden="" id="comparison-temporal" width="2380"/></a><figcaption>The lower curves compare the wavefronts at successively longer time separations. The difference RMS grows as the patterns move across the patch.</figcaption></figure>
 </section>
 <section aria-labelledby="comparison-explanation-title" class="panel">
-<h2 id="comparison-explanation-title">What this suggests about DM tracking and Strehl</h2>
-<p class="takeaway">I next compared the mirror commands with their limits. The 2 m loop reached ±1 µm OPD. The 42 m loop stayed well inside ±100 µm. <a href="#dm-stroke">Inspect the stroke measurements →</a></p>
+<h2 id="comparison-explanation-title">DM tracking and Strehl</h2>
+<p class="takeaway">I next compared the mirror commands with their limits. The 2 m loop reached ±1 µm OPD. The 42 m loop stayed well inside ±100 µm. <a href="#dm-stroke">Inspect the stroke measurements</a></p>
 
-<details><summary>Are the 2 m and 42 m control parameters similar?</summary><div class="prose">
-<div class="comparison-table-scroll"><table class="comparison-table"><caption>Values from the saved baseline configurations</caption><thead><tr><th scope="col">Parameter</th><th scope="col">2 m</th><th scope="col">42 m</th></tr></thead><tbody>
+<details><summary>Control parameters for the 2 m and 42 m loops</summary><div class="prose">
+<div class="comparison-table-scroll" tabindex="0" role="region" aria-label="Saved controller settings"><table class="comparison-table"><caption>Values from the saved baseline configurations</caption><thead><tr><th scope="col">Parameter</th><th scope="col">2 m</th><th scope="col">42 m</th></tr></thead><tbody>
 <tr><th scope="row">r₀ at 500 nm / outer scale</th><td>0.1263 m / 25 m</td><td>0.1300 m / 25 m</td></tr>
 <tr><th scope="row">Pupil sample spacing</th><td>0.0392 m</td><td>0.0417 m</td></tr>
 <tr><th scope="row">Nominal lenslet pitch / grid</th><td>0.4 m / 5 × 5</td><td>0.5 m / 84 × 84</td></tr>
@@ -378,18 +464,18 @@ function aoCodeUnavailable() {
 <details><summary>Sampling sensitivity, definitions and downloads</summary><div class="prose"><p>The two maps have 2,032 common pupil samples. I removed piston from each frame and kept its amplitude and tilt.</p><p>With nearest-neighbour sampling, mean patch RMS changed from 381.5 to 384.1 nm, and the 8 ms difference RMS from 136.6 to 142.7 nm.</p><p>For the frozen-flow model, see <a href="https://ehpor.github.io/assets/pdf/Por-2018-HCIPy.pdf">Por et al. (2018), §4.1</a>.</p><div class="downloads" id="comparison-downloads"></div></div></details>
 </section>
 <section aria-labelledby="dm-stroke-title" class="panel" id="dm-stroke">
-<h2 id="dm-stroke-title">How much does the DM stroke limit matter?</h2>
+<h2 id="dm-stroke-title">Command clipping and stroke limits</h2>
 <p class="takeaway">I compared the requested mirror commands with the configured limits at each update. Over one second the 2 m loop clipped commands in <strong>306 of 1,000 updates</strong>. All 500 updates of the 42 m loop stayed inside the limit.</p>
-<div class="comparison-columns"><div><h3>Why are the limits 100× apart?</h3><p>I kept the <strong>±1 µm OPD</strong> limit of the 2 m profile. For the 42 m run I used a much wider bound, <strong>±100 µm OPD</strong>, to let the loop move freely.</p></div><div><h3>Clipping checks</h3><p>An update counts as clipped when at least one requested actuator command exceeds its limit. I compared the commands the mirror received with the wavefront and Strehl in the next exposure.</p></div></div>
+<div class="comparison-columns"><div><h3>Choice of stroke limits (100× difference)</h3><p>I kept the <strong>±1 µm OPD</strong> limit of the 2 m profile. For the 42 m run I used a much wider bound, <strong>±100 µm OPD</strong>, to let the loop move freely.</p></div><div><h3>Clipping checks</h3><p>An update counts as clipped when at least one requested actuator command exceeds its limit. I compared the commands the mirror received with the wavefront and Strehl in the next exposure.</p></div></div>
 <div class="status" id="stroke-status" role="status">The saved stroke statistics and figure load when this panel is in view.</div><div class="error" hidden="" id="stroke-error" role="alert"></div>
-<div class="comparison-table-scroll"><table class="comparison-table"><caption>Existing recordings · native sampling · analysis window [0.200, 1.000) s, with startup excluded</caption><thead><tr><th scope="col">Quantity</th><th scope="col">2 m</th><th scope="col">42 m</th></tr></thead><tbody id="stroke-table-body"><tr><td colspan="3">Loading the saved saturation statistics…</td></tr></tbody></table></div>
+<div class="comparison-table-scroll" tabindex="0" role="region" aria-label="Stroke statistics"><table class="comparison-table"><caption>Existing recordings · native sampling · analysis window [0.200, 1.000) s, with startup excluded</caption><thead><tr><th scope="col">Quantity</th><th scope="col">2 m</th><th scope="col">42 m</th></tr></thead><tbody id="stroke-table-body"><tr><td colspan="3">Loading the saved saturation statistics…</td></tr></tbody></table></div>
 <p class="hint">The largest requested command over the full second was 1.128 µm in the 2 m run and 6.918 µm in the 42 m run. The table uses the interval from 0.2 to 1.0 s.</p>
 <figure class="comparison-figure"><a id="stroke-figure-full" rel="noopener" target="_blank"><img alt="Recorded command magnitudes, held actuator saturation, residual RMS and Strehl over one second; red shading identifies held clipped 2 m commands, and 42 m has no clipping." height="1768" hidden="" id="stroke-figure" width="2006"/></a><figcaption>Gray: the first 0.2 s, excluded from the comparison window. Red: the exposure holds a 2 m command that was clipped. A command issued after frame k affects the next recorded exposure, so saturation is shifted by one update to align with pre-update optical metrics. Strehl wavelengths differ: 1.65 µm for 2 m and 2.20 µm for 42 m.</figcaption></figure>
 <p>Between 0.200 and 0.518 s the 2 m mirror held commands within its limits, yet Strehl ranged from 0.380 to 0.722. The image continued to vary during that interval even without clipping.</p>
 <details><summary>Aligning commands with exposures</summary><div class="prose"><p>In the 2 m analysis window, 174 updates clipped and 173 exposures held a clipped command. The last update has no following exposure in the recording.</p><p>For the 42 m run I also counted the demands above two reference levels. Across all actuators and update times, 46.73% exceeded 1 µm and none exceeded 10 µm. Both counts use the original command history.</p></div></details>
-<h3 id="elt-m4-stroke">What does real ELT M4 hardware tell us?</h3>
+<h3 id="elt-m4-stroke">ELT M4 stroke conventions</h3>
 <p>ESO describes M4 in its <a href="https://www.eso.org/~gchiozzi/MyDocs/SPIE2022/12189-48-The_ELT_high_level_coordination_and_control.pdf">2022 paper on ELT coordination and control (pp. 1–2)</a>. The table compares the published quantities with the assumptions in the historical 42 m model.</p>
-<div class="comparison-table-scroll"><table class="comparison-table"><caption>Published ELT design context versus this recorded model</caption><thead><tr><th scope="col">Parameter</th><th scope="col">ELT / M4 in the ESO paper</th><th scope="col">42 m recording</th></tr></thead><tbody>
+<div class="comparison-table-scroll" tabindex="0" role="region" aria-label="M4 and model parameters"><table class="comparison-table"><caption>Published ELT design context versus this recorded model</caption><thead><tr><th scope="col">Parameter</th><th scope="col">ELT / M4 in the ESO paper</th><th scope="col">42 m recording</th></tr></thead><tbody>
 <tr><th scope="row">Telescope primary aperture</th><td>39 m</td><td>42 m historical geometry</td></tr>
 <tr><th scope="row">M4 degrees of freedom / model command channels</th><td>5352 degrees of freedom</td><td>5873 recorded channels on an 85 × 85 layout; 5328 are nonzero in this record</td></tr>
 <tr><th scope="row">On-sky / simulated loop rate</th><td>Up to 1 kHz</td><td>500 Hz</td></tr>
@@ -403,31 +489,31 @@ function aoCodeUnavailable() {
 <details><summary>Methods, source records and downloads</summary><div class="prose"><p>For the distinction between limited stroke and controller state, see <a href="https://faculty.nps.edu/agrawal/docs/DEPS_BC_12-BC-011%20paper.pdf">Nagashima, Kim and Agrawal, actuator limitations and anti-windup</a>. For controlled finite-stroke comparisons in a different ELT AO architecture, see <a href="https://academic.oup.com/mnras/article/435/2/992/1033081">Basden et al. (2013), §§2.3 and 3.3</a>. Those studies supply physical and controller context for the stroke discussion.</p><div class="downloads" id="stroke-downloads"></div></div></details>
 </section>
 </section>
-<section aria-labelledby="ngs22-title" class="wrap section page-view" data-nav="studies" data-view="" hidden="" id="ngs22"><p class="breadcrumb"><a href="#studies">← Selected studies</a></p>
-<h1 id="ngs22-title">Why the 2.2 m loop lost lock</h1><nav aria-label="In this study" class="local-nav"><a href="#ngs22-replay">Compare the images</a><a href="#ngs22-cause-title">Trace the failure</a><a href="#ngs22-control">Inspect telemetry</a><a href="#ngs22-repair-title">Compare the two runs</a><a href="#ngs22-off-axis">Off-axis Strehl</a></nav>
-<p class="lede">In my 2.2 m natural-guide-star simulation, the first run stopped reconstructing the wavefront at 0.981 s. I raised the relative cutoff in the truncated singular-value decomposition (TSVD) from 0.001 to 0.05 and ran the same two seconds of atmosphere again.</p>
-<p class="takeaway">The revised loop reconstructed all 1,500 frames. Every mirror command stayed within its stroke limit. From 0.2 to 2.0 s, the mean instantaneous H-band Strehl rose from 0.381 to 0.750.</p>
+<section aria-labelledby="ngs22-title" class="wrap section page-view" data-nav="studies" data-view="" hidden="" id="ngs22"><p class="breadcrumb"><a href="#studies">Investigations</a></p>
+<h1 id="ngs22-title">Loss of lock in the 2.2 m NGS loop</h1><nav aria-label="In this study" class="local-nav"><a href="#ngs22-replay">Replay</a><a href="#ngs22-cause-title">Failure sequence</a><a href="#ngs22-control">Telemetry</a><a href="#ngs22-repair-title">Reconstruction settings</a><a href="#ngs22-off-axis">Off-axis Strehl</a></nav>
+<p class="lede">The natural-guide-star loop first rejected a reconstruction at 0.981 s and never recovered. I raised the relative cutoff in the truncated singular-value decomposition (TSVD) from 0.001 to 0.05 and repeated the same two seconds of atmosphere.</p>
+<p class="takeaway">All 1,500 frames reconstructed within the mirror stroke limits. Mean instantaneous H-band Strehl over 0.2–2.0 s rose from 0.381 to 0.750. The added recovery rule never activated.</p>
 
 <p class="status" id="ngs22-status" role="status">The results load when this section comes into view.</p>
 <div class="error" hidden="" id="ngs22-error" role="alert"></div>
 <details aria-labelledby="evidence-ngs22-title" class="setup-notes" id="evidence-ngs22">
 <summary id="evidence-ngs22-title">2.2 m telescope, sensor and controller settings</summary>
-<p class="evidence-kind">I used the published Robo-AO-2 geometry to set the telescope and lenslet array in the model.</p>
+<p class="evidence-kind">The telescope and lenslet geometry follow published Robo-AO-2 specifications.</p>
 <dl class="evidence-grid">
 <div><dt>Hardware targets / model sampling</dt><dd>2.2 m aperture, 16 × 16 lenslets and 17 actuators across the pupil. The model samples the pupil on a 256 × 256 grid and retains 197 actuator channels.</dd></div>
 <div><dt>Atmosphere / guide source</dt><dd>11 atmospheric layers including slow dome seeing, r₀ = 0.113 m at 500 nm and L₀ = 25 m. The guide source has AB magnitude 7 and flat fν.</dd></div>
 <div><dt>Wavelengths / sensing</dt><dd>The wavefront sensor measures noisy spots at 750 nm. I calculate the science PSFs at 1.65 µm.</dd></div>
 <div><dt>Controller / command limit</dt><dd>750 Hz, gain 0.4, zero leak and two frames of delay (2.667 ms). I set the mirror command limits to ±3.5 µm optical path difference.</dd></div>
 <div><dt>Change between the paired runs</dt><dd>I increased the TSVD cutoff and added command decay after consecutive rejected frames.</dd></div>
-<div><dt>Run length and analysis window</dt><dd>Both runs use the same atmosphere and calibration. Each has 1,500 frames over 2 s. I excluded the first 0.2 s when calculating the Strehl statistics.</dd></div>
+<div><dt>Run length and analysis window</dt><dd>Both runs share the atmosphere and calibration. Strehl statistics exclude the first 0.2 s of each 1,500-frame, 2 s run.</dd></div>
 </dl>
 
 <p><a href="#model-limitations">Model limitations</a></p>
-<p class="hint"><a href="#ngs22-assumptions">All 131 parameter notes →</a> · <a href="#ngs22-control">Inspect the control diagnosis →</a> · <a href="#ngs22-science">Westerlund 2 F162M image experiment →</a></p>
+<p class="hint"><a href="#ngs22-assumptions">All 131 parameter notes</a> · <a href="#ngs22-control">Inspect the control diagnosis</a> · <a href="#ngs22-science">Westerlund 2 F162M image experiment</a></p>
 </details>
 <section aria-labelledby="ngsr-title" class="panel ngsr-panel" id="ngs22-replay">
-<h2 id="ngsr-title">Replay the original and revised runs</h2>
-<p>The left panel shows the atmospheric wavefront. The middle and right panels show the residuals with the original and revised reconstructors. Switch to the point-source or <a href="#ngs22-science">star-field view</a> to see the effect of each residual on the image.</p>
+<h2 id="ngsr-title">Paired recordings</h2>
+<p>Both runs use the same atmosphere. The residuals, point-source images and <a href="#ngs22-science">star field</a> share a frame clock.</p>
 <p class="status" id="ngsr-status" role="status">Saved replay loads when this panel is visible.</p>
 <p class="error" hidden="" id="ngsr-error" role="alert"></p><div aria-label="2.2 m image view" class="view-switch" role="group"><button aria-pressed="true" data-pane="ngs-wave" type="button">Wavefront</button><button aria-pressed="false" data-pane="ngs-psf" type="button">Point-source image</button><button aria-pressed="false" data-pane="ngs-scene" type="button">Star field</button></div><div data-pane-content="ngs-wave"><div class="ngsr-grid">
 <figure><h3>Shared input</h3><canvas aria-label="Shared atmospheric OPD" height="256" id="ngsr-atmosphere" role="img" width="256"></canvas><figcaption id="ngsr-atmosphere-caption">Shared atmosphere</figcaption></figure>
@@ -459,7 +545,7 @@ function aoCodeUnavailable() {
 <figure><h4 class="ngsr-v2">Revised · v2</h4><canvas aria-label="Westerlund 2 field through repaired v2 PSF" height="320" id="ngsr-science-v2" role="img" width="320"></canvas><figcaption id="ngsr-science-v2-caption"></figcaption></figure>
 </div>
 <div class="science-intensity"><canvas aria-label="Fixed asinh surface brightness scale from zero to eighty MJy per steradian" height="16" id="ngsr-science-scale" role="img" width="256"></canvas><span>0 → 80 MJy/sr · asinh, softening 2 · single-band false colour · same scale at all times</span></div>
-<p class="hint">Compare the two frames around the first rejection. They are just 1.33 ms apart. The larger difference in stellar concentration develops later as the original mirror holds its last shape.</p>
+<p class="hint">The frames bracketing the first rejection are 1.33 ms apart. The difference in stellar concentration grows later, as the original mirror holds its last shape.</p>
 
 <p class="science-credit">Source: NASA/ESA/CSA JWST NIRCam, <a href="https://www.stsci.edu/jwst/science-execution/program-information?id=3523">program 3523 · EWOCS</a>, calibrated public MAST product. <a href="https://archive.stsci.edu/publishing/data-use">Data policy</a>. Modified by resampling, PSF convolution and a shared display stretch.</p>
 <details class="science-context"><summary>Locate the selected field and inspect the source</summary>
@@ -478,7 +564,7 @@ function aoCodeUnavailable() {
 </details>
 </div>
 <div aria-label="Synchronized 2.2 m playback" class="transport" role="group">
-<button disabled="" id="ngsr-restart">Restart</button><button aria-label="Previous 2.2 m snapshot" disabled="" id="ngsr-previous">◀ Step</button><button aria-pressed="false" disabled="" id="ngsr-play">Play</button><button aria-label="Next 2.2 m snapshot" disabled="" id="ngsr-next">Step ▶</button>
+<button disabled="" id="ngsr-restart">Restart</button><button aria-label="Previous 2.2 m snapshot" disabled="" id="ngsr-previous">Previous</button><button aria-pressed="false" disabled="" id="ngsr-play">Play</button><button aria-label="Next 2.2 m snapshot" disabled="" id="ngsr-next">Next</button>
 <label>Seek <input disabled="" id="ngsr-seek" max="1" min="0" step="1" type="range" value="0"/></label>
 <label>One pass in <select disabled="" id="ngsr-duration"><option value="20">20 s</option><option selected="" value="40">40 s</option><option value="60">60 s</option></select></label>
 </div>
@@ -508,19 +594,19 @@ function aoCodeUnavailable() {
 <figure class="comparison-figure"><a id="ngs22-figure-full"><img alt="Saved 2 m baseline and original and revised 2.2 m trajectories: H Strehl, usable measurement rows, newly clipped actuators and persistent boundary occupancy. The revised trajectory remains usable after the original fails at 0.9813 seconds." height="1520" hidden="" id="ngs22-figure" width="1760"/></a><figcaption>Orange and green show the original and revised 2.2 m runs. Blue shows the separate one-second 2 m run. <span id="ngs22-validation"></span></figcaption></figure>
 </details>
 <section aria-labelledby="ngs22-cause-title" class="panel prose">
-<h2 id="ngs22-cause-title">Tracing the loss of lock</h2>
+<h2 id="ngs22-cause-title">Loss of measurements and command growth</h2>
 <ol class="ngs-chain">
-<li><strong>Spot measurements drop out.</strong> Some spots first fell below the peak signal-to-noise threshold. As the residual grew, more centroids became uncertain or their spots extended beyond the measurement window.</li>
-<li><strong>The remaining rows constrain the mirror less well.</strong> After dropping the rejected rows, the reconstructor still kept modes with small singular values. Inverting those values turned small spot errors into large changes in the requested mirror shape.</li>
-<li><strong>I checked the large increment at frame 732.</strong> Its norm over all actuator channels was 45.82 µm OPD. Applying the 0.05 cutoff to that frame reduced the norm to 5.74 µm. The weak modes accounted for 98.4% of its squared norm.</li>
-<li><strong>The loop stops updating the mirror.</strong> At frame 736, only 278 of 374 measurement rows remained. This fell below the 75% required for reconstruction. The last queued commands passed through the controller at frame 737. From exposure 738, eight actuators stayed at their stroke limits.</li>
+<li><strong>Rejected spots</strong> Some spots first fell below the peak signal-to-noise threshold. As the residual grew, more centroids became uncertain or their spots extended beyond the measurement window.</li>
+<li><strong>Weak singular modes</strong> After dropping the rejected rows, the reconstructor still kept modes with small singular values. Inverting those values turned small spot errors into large changes in the requested mirror shape.</li>
+<li><strong>Command increment at frame 732</strong> I measured a norm over all actuator channels of 45.82 µm OPD. Applying the 0.05 cutoff to that frame reduced the norm to 5.74 µm. The weak modes accounted for 98.4% of its squared norm.</li>
+<li><strong>Last mirror update</strong> At frame 736, only 278 of 374 measurement rows remained. This fell below the 75% required for reconstruction. The last queued commands passed through the controller at frame 737. From exposure 738, eight actuators stayed at their stroke limits.</li>
 </ol>
-<p>I tested whether the held mirror shape was keeping spots out of their windows. At three times after rejection, I kept the atmospheric wavefront fixed and set the mirror flat. All 374 measurement rows became usable again at each of those times.</p>
+<p>I suspected the held mirror shape kept spots outside their windows. At three times after rejection, I kept the atmospheric wavefront fixed and set the mirror flat. All 374 measurement rows became usable each time. This test leaves the initial trigger unresolved.</p>
 
 </section>
 <section aria-labelledby="ngsc-title" class="panel ngsc-panel" id="ngs22-control">
-<h2 id="ngsc-title">Follow the measurement and control signals</h2><p class="hint">The plots include every control frame. If the selected control frame has no stored image, the replay pauses and the displayed image keeps its own timestamp.</p>
-<p>Follow the drop in valid rows, then compare the requested command increments with the actuators actually held at the limit. Orange shows the original run and green the revision.</p>
+<h2 id="ngsc-title">Control telemetry</h2><p class="hint">The plots include every control frame. If the selected control frame has no stored image, the replay pauses and the displayed image keeps its own timestamp.</p>
+<p>Orange denotes the original run and green the revision. The plots distinguish requested increments from actuators held at the stroke limit.</p>
 <p class="status" id="ngsc-status" role="status">Saved control telemetry loads when this panel is visible.</p>
 <p class="error" hidden="" id="ngsc-error" role="alert"></p>
 <div aria-label="Control timeline interval" class="transport" role="group">
@@ -528,9 +614,9 @@ function aoCodeUnavailable() {
 <button aria-pressed="false" disabled="" id="ngsc-full">Whole recording · 0–2 s</button>
 </div>
 <div aria-label="Inspect a control frame" class="transport" role="group">
-<button aria-label="Previous telemetry frame" disabled="" id="ngsc-previous">◀ Frame</button>
+<button aria-label="Previous telemetry frame" disabled="" id="ngsc-previous">Previous frame</button>
 <label>Telemetry frame <input disabled="" id="ngsc-seek" max="1499" min="0" step="1" type="range" value="736"/></label>
-<button aria-label="Next telemetry frame" disabled="" id="ngsc-next">Frame ▶</button>
+<button aria-label="Next telemetry frame" disabled="" id="ngsc-next">Next frame</button>
 <button disabled="" id="ngsc-growth">Large increment · 732</button>
 <button disabled="" id="ngsc-loss">First rejection · 736</button>
 <button disabled="" id="ngsc-held">Queue drained · 738</button>
@@ -552,18 +638,18 @@ function aoCodeUnavailable() {
 </details>
 </section>
 <section aria-labelledby="ngs22-repair-title" class="panel">
-<h2 id="ngs22-repair-title">What changed when I raised the cutoff?</h2>
-<div class="table-scroll"><table class="comparison-table"><thead><tr><th scope="col">Setting</th><th scope="col">Original draft · v1</th><th scope="col">Revision · v2</th><th scope="col">Basis for the setting</th></tr></thead><tbody>
+<h2 id="ngs22-repair-title">TSVD cutoff and recovery settings</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="TSVD and recovery settings"><table class="comparison-table"><thead><tr><th scope="col">Setting</th><th scope="col">Original draft · v1</th><th scope="col">Revision · v2</th><th scope="col">Basis for the setting</th></tr></thead><tbody>
 <tr><th scope="row">TSVD relative cutoff</th><td>0.001</td><td>0.05</td><td>With all measurement rows present, both cutoffs retain all 197 modes. With rows missing, the revised cutoff rejects weak modes that the original inverse kept.</td></tr>
 <tr><th scope="row">Consecutive-rejection recovery</th><td>None</td><td>After 3 rejected frames, decay requested commands by 5% on each further rejected frame</td><td>The queue drains before the command starts to decay.</td></tr>
 <tr><th scope="row">Physical model and normal controller</th><td colspan="2">2.2 m; ±3.5 µm OPD; gain 0.4; zero leak; two queued frames; 750 Hz; same atmosphere, optics and camera settings</td><td>Both runs used these settings.</td></tr>
 </tbody></table></div>
-<p>In the original run, the reconstructor rejected the last 764 frames. In the revised run, all 1,500 frames reconstructed and the recovery rule never activated. The higher cutoff kept reconstruction usable throughout this trajectory.</p>
+<p>In the original run, the reconstructor rejected the last 764 frames. In the revised run, all 1,500 frames reconstructed and the recovery rule never activated. The paired run tests the effect of the higher cutoff on this trajectory only.</p>
 <p>The <a href="https://arxiv.org/html/2407.14677v1">published NGS model</a> uses regularised zonal least squares. I used a truncated SVD so I could vary the smallest retained singular value of the response matrix. <a href="https://aomicroscopy.org/calibration-and-closed-loop-control-of-deformable-mirrors-using-direct-sensing">SVD calibration method</a>.</p>
 </section>
 <section aria-labelledby="ngs22-off-axis-title" class="panel" id="ngs22-off-axis">
-<h2 id="ngs22-off-axis-title">How far does the guide-star correction extend?</h2>
-<p class="prose">I kept the guide star and its mirror correction fixed and moved the science target to 5, 10 and 20 arcsec from the guide star. The light from the off-axis targets crossed the high atmospheric layers at different positions. On the same 1.8 s exposure at 1.65 µm, the Linux run gave peak Strehl values of 0.444 on axis, 0.433 at 5 arcsec, 0.396 at 10 arcsec and 0.337 at 20 arcsec.</p>
+<h2 id="ngs22-off-axis-title">Off-axis Strehl at 1.65 µm</h2>
+<p class="prose">I reused the guide-star commands for science targets at 5, 10 and 20 arcsec. Their lines of sight intersected the high layers at different positions. On the same 1.8 s exposure at 1.65 µm, the Linux run gave peak Strehl values of 0.444 on axis, 0.433 at 5 arcsec, 0.396 at 10 arcsec and 0.337 at 20 arcsec.</p>
 <div class="off-axis-figures">
 <figure class="comparison-figure">
 <a href="evidence/scao-off-axis-22m/psf_comparison.png"><img src="evidence/scao-off-axis-22m/psf_comparison.png" width="1170" height="1080" alt="Four long-exposure PSFs at 0, 5, 10 and 20 arcsec from the guide star on the same logarithmic brightness scale."/></a>
@@ -583,7 +669,7 @@ function aoCodeUnavailable() {
 </div>
 <label class="ngs-filter" for="ngs22-filter">Find a field or assumption <input disabled="" id="ngs22-filter" placeholder="e.g. stroke, latency, assumed" type="search"/></label>
 <p class="hint" id="ngs22-ledger-count" role="status"></p>
-<div class="table-scroll ngs-ledger"><table><caption>Parameter notes from the original v1 setup. They also apply to v2 except for the cutoff and recovery settings listed above.</caption><thead><tr><th scope="col">Field</th><th scope="col">Original 2 m</th><th scope="col">2.2 m draft</th><th scope="col">Classification / sources</th><th scope="col">Notes and limitations</th></tr></thead><tbody id="ngs22-ledger-body"></tbody></table></div>
+<div class="table-scroll ngs-ledger" role="region" aria-label="Parameter notes" tabindex="0"><table><caption>Parameter notes from the original v1 setup. They also apply to v2 except for the cutoff and recovery settings listed above.</caption><thead><tr><th scope="col">Field</th><th scope="col">Original 2 m</th><th scope="col">2.2 m draft</th><th scope="col">Classification / sources</th><th scope="col">Notes and limitations</th></tr></thead><tbody id="ngs22-ledger-body"></tbody></table></div>
 </details>
 <details class="panel"><summary>Data, run history and downloads</summary><div class="prose">
 <p>The 2 m run provides a separate reference. It uses a different atmosphere, aperture, detector sampling and controller.</p>
@@ -592,8 +678,8 @@ function aoCodeUnavailable() {
 <div class="downloads" id="ngs22-downloads"></div>
 </div></details>
 </section>
-<section aria-labelledby="appendix-title" class="wrap section page-view" data-nav="methods-home" data-view="" hidden="" id="appendix"><p class="breadcrumb"><a href="#methods-home">← Methods &amp; evidence</a></p><h1 id="appendix-title">Earlier experiments</h1>
-<p class="lede">I tested the sensor and reconstructor separately, then measured how their errors appeared in the corrected image. Each study below includes its figures and measurements.</p>
+<section aria-labelledby="appendix-title" class="wrap section page-view" data-nav="methods-home" data-view="" hidden="" id="appendix"><p class="breadcrumb"><a href="#methods-home">Validation</a></p><h1 id="appendix-title">Experiment records and methods</h1>
+<p class="lede">R1–R8 retain the figures, measurements and source revisions of the original experiments. The <a href="#methods-home">validation notes</a> describe later checks and repairs.</p>
 <details class="panel" id="replay42-methods"><summary>42 m run · configuration, checks and reproducibility</summary><div class="prose"><p>Profile <code>det_ccd_42m_r3band_derived@1</code>; 1008² pupil samples; 84 × 84 lenslet grid; 85 × 85 DM grid; seed 1; 500 Hz simulated loop rate; gain 0.3; leak 0; two queued latency frames; ±100 µm OPD command limit. Declared WFS flux: 10⁵ detected electrons per full subaperture per 2 ms frame. The synthetic CCD preset supplies the detector assumptions. Zero saturation refers to the configured ±100 µm OPD command bound. All ten frozen-flow layers move along +x at their specified speeds; layer heights are not used for tomography.</p><p>500 full-precision atmosphere/residual map pairs, 126 full-grid PSF pairs, all frame metrics and 400-frame intensity means are retained locally. Mean intensities are accumulated without recentering; the wavefront is never averaged before propagation.</p><p id="r42-checks"></p><p><a href="https://www.eso.org/sci/facilities/eelt/science/drm/tech_data/telescope/">Historical 42 m DRM geometry</a> · <a href="https://elt.eso.org/about/">Current 39 m ELT</a></p><div class="downloads" id="r42-downloads"></div><p>Configuration: <code id="r42-config-hash"></code></p></div></details>
 <details class="panel" id="replay42-source"><summary>42 m illustration · scientific source and image preparation</summary><div class="prose"><p>NASA/ESA Hubble Space Telescope, ACS/HRC program 9451; MAST/STScI calibrated product <code>j6kt02020_drz.fits</code>, F775W, 440 s total exposure, 0.025″ pixels. All four input exposures have no saturation flags in the inspected 31 × 31 pixel region around the binary.</p><p>I subtracted a background estimated in an outer annulus, took a 161 × 161 pixel cutout, and resampled by pixel-area overlap. I kept signed pixel values and normalized the HST template once.</p><p>I used linear convolution and kept the original HST resolution, noise and image orientation. Negative flux values are clipped only in the display.</p><p><a href="https://mast.stsci.edu/api/v0.1/Download/file?uri=mast:HST/product/j6kt02020_drz.fits">Original scientific FITS</a> · <a href="https://archive.stsci.edu/publishing/data-use">MAST data use</a></p><div class="downloads" id="r42-source-downloads"></div></div></details>
 <div id="results"><div aria-live="polite" class="status" id="results-status" role="status">Earlier experiment records load when this section is opened.</div><nav aria-label="Archived experiment groups"><ul class="results-index" id="results-index"></ul></nav><div id="results-body"></div></div>
@@ -617,34 +703,35 @@ function aoCodeUnavailable() {
 <li><strong>Averaged image</strong>: the equal-weight mean of every instantaneous intensity in the analysis window: frames 200–999 (800 frames) in the 2 m replay, and frames 100–499 (400 frames) in the 42 m replay. The window start was declared before analysis. Intensities are averaged with tilt retained and fixed image coordinates.</li>
 <li><strong>Validity</strong>: measured fractions of valid measurement rows and sub-apertures, and whether the reconstructor returned an estimate. The reconstruction gate and row fractions are reported separately.</li>
 </ul>
-<h2>How to read the result labels</h2>
+<h2>Result labels</h2>
 <ul id="methods-status"></ul>
 <details><summary>Questions recorded with the sampling studies</summary><ul id="methods-open"></ul></details>
 <h2>Reproducibility and identity</h2>
 <ul id="methods-identity"></ul>
 <h2>Local preview</h2>
-<p>The site is static and needs an HTTP server; opening <code>index.html</code> from the file system is not supported. From the repository root run <code>python3 -m http.server 8000 --directory site</code> and open <code>http://localhost:8000/</code>. All assets are bundled; the page makes no external requests. Source links in the appendix open the corresponding GitHub files at their recorded commits.</p>
-<p>The page's code lives in a directory named after its content (<code>code-&lt;build&gt;/</code>) and the dataset entry records that build, so a browser cannot combine a cached older script with newer data: a page whose code does not match the entry says so and asks for a reload.</p>
+<p>The site needs an HTTP server. Opening <code>index.html</code> from the file system is not supported. From the root of the <a href="https://github.com/xhvoid/Shack-Hartmann-AO-Simulation/tree/website">website branch</a>, run <code>python3 -m http.server 8000 --directory site</code> and open <code>http://localhost:8000/</code>. All assets are bundled; the page makes no external requests. Source links in the appendix open the corresponding GitHub files at their recorded commits.</p>
+<p>The code directory is named by content hash (<code>code-&lt;build&gt;/</code>) and the dataset entry records the same build. A mismatch stops the replay and prompts a reload.</p>
 </div>
 </details>
-<details class="panel" id="studies42-history"><summary>How the 42 m experiments fit together</summary><div class="prose">
+<details class="panel" id="studies42-history"><summary>42 m run history and solver checks</summary><div class="prose">
 <p>The one-second replay shows the stellar and binary images. I used different runs to test flux, delay and gain. The static damping test gave a 0.0042 nm predicted reduction in detector noise, so I kept α = 0.001 for the later runs.</p>
 <p>Earlier trials and solver checks are documented in the <a href="evidence/verification-update-2026-11-02.md">numerical notes</a>. The <a href="#model-limitations">Limitations</a> section explains the image-width and solver criteria used here.</p>
 </div></details><section aria-labelledby="references-title" class="reference-repos" id="references">
-<h2 id="references-title">Source code and reference repositories</h2>
-<p><a href="https://github.com/xhvoid/Shack-Hartmann-AO-Simulation"><strong>Shack-Hartmann AO Simulation</strong></a> — this project's Python package, bundled configurations and usage examples. The 2 m, 2.2 m and 42 m time-domain recordings use the project's native implementation.</p>
+<h2 id="references-title">Source code, references and licences</h2>
+<p><a href="https://github.com/xhvoid/Shack-Hartmann-AO-Simulation"><strong>Shack-Hartmann AO Simulation</strong></a> · Python package, bundled configurations and usage examples. The 2 m, 2.2 m and 42 m time-domain recordings use the project's native implementation.</p>
 <ul>
-<li><a href="https://github.com/ehpor/hcipy"><strong>HCIPy</strong></a> — optional optical backend and independent component comparison; see the R7 study.</li>
-<li><a href="https://github.com/astro-tiptop/TIPTOP"><strong>TIPTOP</strong></a> — upstream ecosystem for the separate analytical AO performance study in the appendix.</li>
-<li><a href="https://github.com/astro-tiptop/P3"><strong>P3</strong></a> — sampled correction-band phase PSD used by that analytical adapter.</li>
-<li><a href="https://github.com/astro-tiptop/MASTSEL"><strong>MASTSEL</strong></a> — PSD-to-PSF propagation used by that analytical adapter.</li>
+<li><a href="https://github.com/ehpor/hcipy"><strong>HCIPy</strong></a> · optional optical backend and independent component comparison; see the R7 study.</li>
+<li><a href="https://github.com/astro-tiptop/TIPTOP"><strong>TIPTOP</strong></a> · upstream ecosystem for the separate analytical AO performance study in the appendix.</li>
+<li><a href="https://github.com/astro-tiptop/P3"><strong>P3</strong></a> · sampled correction-band phase PSD used by that analytical adapter.</li>
+<li><a href="https://github.com/astro-tiptop/MASTSEL"><strong>MASTSEL</strong></a> · PSD-to-PSF propagation used by that analytical adapter.</li>
 </ul>
-<p class="hint">The analytical adapter combines P3 with a local fitting-tail completion and MASTSEL propagation. Each study lists its software versions, source revisions, scientific references and applicable scope.</p>
+<p class="hint">The analytical adapter extends the P3 fitting tail locally before MASTSEL propagation. Individual records give software versions, source revisions and scientific references.</p>
+<p class="links"><a href="https://github.com/xhvoid/Shack-Hartmann-AO-Simulation/blob/main/LICENSE">Software licence</a> · <a href="https://github.com/xhvoid/Shack-Hartmann-AO-Simulation/blob/website/DATA_LICENSES.md">Data sources and licences</a></p>
 </section></section>
-<section aria-labelledby="c1-title" class="wrap section page-view" data-nav="methods-home" data-view="" hidden="" id="c1-noise"><p class="breadcrumb"><a href="#methods-home">← Methods &amp; evidence</a></p>
-<h1 id="c1-title">How much detector noise does stronger damping remove?</h1>
+<section aria-labelledby="c1-title" class="wrap section page-view" data-nav="studies" data-view="" hidden="" id="c1-noise"><p class="breadcrumb"><a href="#studies">Investigations</a></p>
+<h1 id="c1-title">Detector noise and reconstructor damping at 42 m</h1>
 <div class="prose">
-<p>I increased the reconstructor damping from α = 0.001 to 0.0025. At each setting I propagated the detector-noise covariance through the same linear model to estimate its contribution to pupil wavefront RMS. The guide-star flux was 100,000 detected electrons per full subaperture per frame.</p>
+<p>I propagated the detector-noise covariance through the same static linear model at α = 0.001 and 0.0025 to estimate its contribution to pupil wavefront RMS. The guide-star flux was 100,000 detected electrons per full subaperture per frame.</p>
 <p>The predicted noise RMS fell from <strong id="c1-rms-b">—</strong> to <strong id="c1-rms-c">—</strong>. The reduction was 0.0042 nm, well below the 1 nm threshold I had set for a closed-loop test. I kept α = 0.001.</p>
 </div>
 <div class="status" id="c1-status" role="status">The C1 summary loads when this panel is in view.</div><div class="error" hidden="" id="c1-error" role="alert"></div>
@@ -654,16 +741,17 @@ function aoCodeUnavailable() {
 </figure>
 
 <details id="c1-provenance"><summary>Noise calculation and downloads</summary><div class="prose">
-<table class="c1-table"><caption>Selected C1 values (static stationary-loop predictions)</caption><thead><tr><th scope="col">Quantity</th><th scope="col">Replay setting α 0.001</th><th scope="col">Alternative α 0.0025</th></tr></thead><tbody id="c1-table-body"></tbody></table>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Detector noise predictions"><table class="c1-table"><caption>Selected C1 values (static stationary-loop predictions)</caption><thead><tr><th scope="col">Quantity</th><th scope="col">Replay setting α 0.001</th><th scope="col">Alternative α 0.0025</th></tr></thead><tbody id="c1-table-body"></tbody></table></div>
 <p><a href="#model-limitations">Model limitations</a></p>
 <p id="c1-conditions"></p>
 <p id="c1-qualification"></p>
 <p class="c1-ids" id="c1-identities"></p>
 <div class="downloads" id="c1-downloads"></div>
 </div></details>
-</section><section aria-labelledby="flux42-title" class="wrap section page-view" data-nav="methods-home" data-view="" hidden="" id="flux42"><p class="breadcrumb"><a href="#methods-home">← Methods &amp; evidence</a></p>
-<p class="evidence-kind">Historical 42 m model · guide-star flux</p>
-<h1 id="flux42-title">How does a fainter guide star change the residual?</h1>
+</section>
+
+<section aria-labelledby="flux42-title" class="wrap section page-view" data-nav="studies" data-view="" hidden="" id="flux42"><p class="breadcrumb"><a href="#studies">Investigations</a></p>
+<h1 id="flux42-title">Guide-star flux and residual error at 42 m</h1>
 <div class="prose">
 <p>I reduced the flux from 100,000 to 1,000 detected electrons per fully illuminated subaperture per frame and repeated the same two-second atmosphere (r2). I kept gain, delay and damping fixed and recalibrated the sensor and reconstructor at each flux.</p>
 <p id="flux42-lead"></p>
@@ -678,7 +766,7 @@ function aoCodeUnavailable() {
 <figure class="chart studies42-chart"><canvas aria-label="Faint minus bright residual RMS of the same frame over time" height="190" id="flux42-chart-diff" role="img" width="900"></canvas><figcaption>Faint minus bright, same frame, nm. Above the dotted zero line, the faint run has the larger residual.</figcaption></figure>
 </div>
 <div class="studies42-inspect"><label for="flux42-frame">Inspect a frame</label><input disabled="" id="flux42-frame" max="999" min="100" step="1" type="range" value="500"/><output class="studies42-readout" for="flux42-frame" id="flux42-readout"></output></div>
-<p class="hint">Hover over a chart, or focus the slider and use the arrow keys, to read the recorded values of one frame. Times are frame index ÷ 500 Hz.</p>
+<p class="hint">Hover over the chart or use the slider’s arrow keys. Time = frame index ÷ 500 Hz.</p>
 <p aria-live="polite" class="visually-hidden" id="flux42-live"></p>
 <div aria-labelledby="flux42-window-caption" class="table-scroll" role="region" tabindex="0">
 <table class="studies42-table"><caption id="flux42-window-caption">Summary window</caption><thead><tr><th scope="col">Quantity</th><th scope="col">Bright · 100,000 e⁻</th><th scope="col">Faint · 1,000 e⁻</th><th scope="col">Faint − bright</th></tr></thead><tbody id="flux42-table-body"></tbody></table>
@@ -698,11 +786,12 @@ function aoCodeUnavailable() {
 <p class="c1-ids" id="flux42-identity"></p>
 <div class="downloads" id="flux42-downloads"></div>
 </div></details>
-</section><section aria-labelledby="delay42-title" class="wrap section page-view" data-nav="methods-home" data-view="" hidden="" id="delay42"><p class="breadcrumb"><a href="#methods-home">← Methods &amp; evidence</a></p>
-<p class="evidence-kind">Historical 42 m model · controller delay</p>
-<h1 id="delay42-title">What changes when the mirror correction arrives one frame later?</h1>
+</section>
+
+<section aria-labelledby="delay42-title" class="wrap section page-view" data-nav="studies" data-view="" hidden="" id="delay42"><p class="breadcrumb"><a href="#studies">Investigations</a></p>
+<h1 id="delay42-title">Command delay at fixed gain, 42 m</h1>
 <div class="prose">
-<p>I held the integrator gain at 0.3 and changed the command queue from one frame to two and then three. I ran each setting through the same three atmospheres for one second at 500 Hz. The loop applies a command from frame k at k + L, and the sensor first sees its effect at k + L + 1.</p>
+<p>I tested queues of one, two and three frames at gain 0.3. Each setting used the same three atmospheres for one second at 500 Hz. The loop applies a command from frame k at k + L, and the sensor first sees its effect at k + L + 1.</p>
 <p id="delay42-lead"></p>
 </div>
 <div class="status" id="delay42-status" role="status">The controller-delay comparison loads when this panel is in view.</div><div class="error" hidden="" id="delay42-error" role="alert"></div>
@@ -715,7 +804,7 @@ function aoCodeUnavailable() {
 <figure class="chart studies42-chart"><canvas aria-label="Valid-measurement fraction for delays 1, 2 and 3 in the selected realization" height="170" id="delay42-chart-valid" role="img" width="900"></canvas><figcaption>Fraction of slope measurements accepted in each frame. The dotted line marks 0.995.</figcaption></figure>
 </div>
 <div class="studies42-inspect"><label for="delay42-frame">Inspect a frame</label><input disabled="" id="delay42-frame" max="499" min="100" step="1" type="range" value="344"/><output class="studies42-readout" for="delay42-frame" id="delay42-readout"></output></div>
-<p class="hint">Hover over a chart, or focus the slider and use the arrow keys. Times are frame index ÷ 500 Hz. <span id="delay42-realization-summary"></span></p>
+<p class="hint">Hover over the chart or use the slider’s arrow keys. Time = frame index ÷ 500 Hz. <span id="delay42-realization-summary"></span></p>
 <p aria-live="polite" class="visually-hidden" id="delay42-live"></p>
 <aside aria-labelledby="delay42-r2-title" class="studies42-note" id="delay42-r2-note">
 <p id="delay42-r2-title"><strong>A late rise in r2</strong> <button disabled="" id="delay42-show-r2" type="button">Show r2 in the charts</button></p>
@@ -723,11 +812,11 @@ function aoCodeUnavailable() {
 <p>I examined these frames after noticing the rise in the three-frame run. At one and two frames of delay the peak near 0.68 s was brief.</p>
 <p>Across the 0.8 s exposure at delay 3, r2 had the largest mean residual (218.3 nm). Its peak Strehl was 0.722, close to the values for r0 (0.722) and r1 (0.715).</p>
 </aside>
-<h3 id="delay42-paired-title">Paired change against delay 2</h3>
+<h2 id="delay42-paired-title">Paired change against delay 2</h2>
 <p id="delay42-paired-text"></p>
 <figure class="studies42-dots-figure"><div class="studies42-dots" id="delay42-dots"></div><figcaption class="hint">Each marker is one realization (circle r0, square r1, triangle r2), placed slightly apart vertically. The vertical bar is the mean, the pale band its exploratory 95% interval over three realizations (two degrees of freedom). The dashed line is zero.</figcaption></figure>
 <div aria-label="Paired changes against delay 2" class="table-scroll" role="region" tabindex="0"><table class="studies42-table"><caption>Paired changes against delay 2: mean [exploratory 95% interval] and r0 / r1 / r2</caption><thead><tr><th scope="col">Metric, frames 100–499</th><th scope="col">1 − 2</th><th scope="col">r0 / r1 / r2</th><th scope="col">3 − 2</th><th scope="col">r0 / r1 / r2</th></tr></thead><tbody id="delay42-paired-body"></tbody></table></div>
-<h3>Image quality</h3>
+<h2>Image quality</h2>
 <div aria-label="Image quality by delay" class="table-scroll" role="region" tabindex="0"><table class="studies42-table"><caption>Mean over r0–r2, frames 100–499, 2.2 µm (individual realizations r0 / r1 / r2)</caption><thead><tr><th scope="col">Delay</th><th scope="col">Mean residual RMS</th><th scope="col">r0 / r1 / r2 (nm)</th><th scope="col">Peak Strehl of the mean image</th><th scope="col">r0 / r1 / r2</th><th scope="col">Fourier EE50 (λ/D)</th><th scope="col">r0 / r1 / r2</th></tr></thead><tbody id="delay42-image-body"></tbody></table></div>
 <p id="delay42-asymmetry"></p>
 <p class="takeaway">The half-light radius increased with delay in all three atmospheres. Averaged across them, it grew from 0.803 to 0.834 and then 0.971 λ/D.</p>
@@ -749,15 +838,16 @@ function aoCodeUnavailable() {
 <p class="c1-ids" id="delay42-identity"></p>
 <div class="downloads" id="delay42-downloads"></div>
 </div></details>
-</section><section aria-labelledby="gain42-title" class="wrap section page-view" data-nav="studies" data-view="" hidden="" id="gain42"><p class="breadcrumb"><a href="#studies">← Selected studies</a></p><span aria-hidden="true" id="studies42"></span>
-<p class="evidence-kind">Historical 42 m model · closed-loop gain and delay</p>
-<h1 id="gain42-title">How does loop gain affect a delayed correction?</h1><nav aria-label="In this study" class="local-nav"><a href="#gain42-whole">Whole-window result</a><a href="#gain42-late">Late-run detail</a><a href="#gain42-methods">Methods &amp; downloads</a></nav>
-<p class="takeaway">I lowered the integrator gain from 0.3 to 0.2 and repeated the same three atmospheres at queue delays of two and three frames. At two frames, the mean peak Strehl at 2.2 µm fell from 0.751 to 0.692. At three frames it fell from 0.720 to 0.672. Gain 0.3 gave the sharper long exposure at both delays.</p>
-<p>Each run lasted one second at 500 Hz. I excluded the first 0.2 s while the loop settled, then averaged the next 400 images before measuring their peak relative to the ideal PSF. The plots below show the result for each atmosphere and the mean of the three.</p>
+</section>
+
+<section aria-labelledby="gain42-title" class="wrap section page-view" data-nav="studies" data-view="" hidden="" id="gain42"><p class="breadcrumb"><a href="#studies">Investigations</a></p><span aria-hidden="true" id="studies42"></span>
+<h1 id="gain42-title">Loop gain and command delay at 42 m</h1><nav aria-label="In this study" class="local-nav"><a href="#gain42-whole">Mean PSF</a><a href="#gain42-late">Residual rise in r2</a><a href="#gain42-methods">Methods &amp; downloads</a></nav>
+<p class="takeaway">Lowering the gain from 0.3 to 0.2 reduced mean peak Strehl at 2.2 µm from 0.751 to 0.692 with a two-frame queue and from 0.720 to 0.672 with three frames. The lower gain also reduced a late residual excursion in one atmosphere.</p>
+<p>Each 500 Hz run lasted one second. I excluded the first 0.2 s, averaged the remaining 400 intensities and measured the peak relative to the ideal PSF. The plots show each of the three paired atmospheres and their mean.</p>
 <p aria-live="polite" class="status" id="gain42-status" role="status">Gain–delay records load when this panel is opened.</p>
 <div class="error" hidden="" id="gain42-error" role="alert"></div>
 <div hidden="" id="gain42-content">
-<h3 id="gain42-whole">Image quality over the 0.8 s exposure</h3>
+<h2 id="gain42-whole">Image quality over the 0.8 s exposure</h2>
 <label for="gain42-metric">Recorded metric</label>
 <select disabled="" id="gain42-metric">
 <option value="peak_strehl">Peak Strehl of the mean PSF</option>
@@ -766,16 +856,16 @@ function aoCodeUnavailable() {
 </select>
 <p class="hint" id="gain42-metric-note"></p>
 <div class="gain42-plot" id="gain42-whole-plot"></div>
-<p><a href="#gain42-table">All twelve numeric records ↓</a> · <a href="#gain42-late">Inspect the late-run contrast ↓</a></p>
-<h3>Paired contrasts</h3>
+<p><a href="#gain42-table">All twelve records</a> · <a href="#gain42-late">Early and late windows</a></p>
+<h2>Paired contrasts</h2>
 <p><strong>G</strong> gives the change when I lower the gain from 0.3 to 0.2 at fixed delay. <strong>D</strong> gives the change when I add one frame of delay at fixed gain. <strong>I</strong> compares these delay effects, D(0.2) − D(0.3). Each point comes from one atmosphere. The bands show 95% Student t intervals across the three paired differences.</p>
 <div class="gain42-plot" id="gain42-contrasts-plot"></div>
 <details><summary>Paired contrast values</summary><div aria-label="Gain and delay paired contrasts" class="table-scroll" role="region" tabindex="0"><table class="studies42-table"><caption id="gain42-contrasts-caption"></caption><thead><tr><th scope="col">Contrast</th><th scope="col">r0</th><th scope="col">r1</th><th scope="col">r2</th><th scope="col">Mean</th><th scope="col">95% interval</th><th scope="col">Zero</th></tr></thead><tbody id="gain42-contrasts-body"></tbody></table></div></details>
 <p>Adding one frame of delay cost 0.0313 in Strehl at gain 0.3 and 0.0196 at gain 0.2. The difference was 0.0117 (95% paired interval 0.0097–0.0136). The intervals for the corresponding changes in residual RMS and half-light radius span zero.</p>
-<details id="gain42-table"><summary>All twelve records · whole-window numeric values</summary>
+<details id="gain42-table"><summary>All twelve records, frames 100–499</summary>
 <div aria-label="All twelve gain study records" class="table-scroll" role="region" tabindex="0"><table class="studies42-table"><caption>Window [100,500) · 2.2 µm · residual means from histories; image metrics from saved analysis</caption><thead><tr><th scope="col">Gain</th><th scope="col">Queue delay (frames)</th><th scope="col">Realization</th><th scope="col">Origin</th><th scope="col">Mean residual (nm)</th><th scope="col">Peak Strehl</th><th scope="col">Fourier EE50 (λ/D)</th></tr></thead><tbody id="gain42-whole-body"></tbody></table></div>
 </details>
-<h3 id="gain42-late">What happened late in the third atmosphere?</h3>
+<h2 id="gain42-late">Late residual rise in r2</h2>
 <p>In atmosphere r2 at three frames of delay, I compared the mean residual over 0.2–0.6 s with the mean over 0.6–1.0 s. It rose by 40.7 nm at gain 0.3 and by 3.7 nm at gain 0.2. The fraction of accepted measurements fell below 99.5% in 137 frames at the higher gain and eight at the lower gain. Over the full r2 exposure, gain 0.3 gave a peak Strehl of 0.722, compared with 0.674 at gain 0.2.</p>
 <div class="gain42-controls">
 <label for="gain42-delay">Recorded queue delay <select disabled="" id="gain42-delay"><option value="2">2 frames</option><option selected="" value="3">3 frames</option></select></label>
@@ -804,27 +894,28 @@ function aoCodeUnavailable() {
 <p class="c1-ids" id="gain42-identity"></p><div class="downloads" id="gain42-downloads"></div>
 </div></details>
 </div>
-</section><section aria-labelledby="waffle42-title" class="wrap section page-view" data-nav="studies" data-view="" hidden="" id="waffle42"><p class="breadcrumb"><a href="#studies">← Selected studies</a></p>
-<p class="evidence-kind">Historical 42 m model · reconstruction artefact</p>
-<h1 id="waffle42-title">Where did the four corner spots come from?</h1><nav aria-label="In this study" class="local-nav"><a href="#waffle42-images">Compare the images</a><a href="#waffle42-cause-title">Trace the cause</a><a href="#waffle42-tried-title">What I tried</a><a href="#waffle42-held-out-title">Held-out atmospheres</a><a href="#waffle42-limits-title">Limits &amp; downloads</a></nav>
-<p class="lede">The AO-corrected mean image of my 42 m replay showed four faint spots on the diagonals, 0.454″ from the core along each axis. I traced them to a family of checkerboard patterns on the deformable mirror that the Shack–Hartmann sensor detects only weakly. Version 2 of the 42 m profile removes 96 such patterns from every reconstructed mirror update and changes no other physical setting.</p>
-<p class="takeaway">On the same atmosphere, the light in the corner windows fell from 10.8 to 0.91 times the surrounding halo. The peak Strehl of the mean image rose from 0.754 to 0.767 at 2.2 µm. Three further atmospheres, judged by criteria I fixed before running them, gave the same result.</p>
+</section>
+
+<section aria-labelledby="waffle42-title" class="wrap section page-view" data-nav="studies" data-view="" hidden="" id="waffle42"><p class="breadcrumb"><a href="#studies">Investigations</a></p>
+<h1 id="waffle42-title">Waffle modes in the 42 m reconstructor</h1><nav aria-label="In this study" class="local-nav"><a href="#waffle42-images">PSFs</a><a href="#waffle42-cause-title">Diagnosis</a><a href="#waffle42-tried-title">Filter trials</a><a href="#waffle42-held-out-title">Held-out atmospheres</a><a href="#waffle42-limits-title">Limits &amp; downloads</a></nav>
+<p class="lede">Four faint spots lay on the diagonals of the corrected mean PSF, 0.454″ from the core along each axis. I traced them to weakly sensed checkerboard patterns on the DM. Version 2 projects 96 of these modes out of each command increment. All other physical settings are unchanged.</p>
+<p class="takeaway">On the same atmosphere, the light in the corner windows fell from 10.8 to 0.91 times the surrounding halo. The peak Strehl of the mean image rose from 0.754 to 0.767 at 2.2 µm. Three held-out atmospheres passed the criteria I set before running them.</p>
 <details aria-labelledby="waffle42-setup-title" class="setup-notes" id="waffle42-setup">
-<summary id="waffle42-setup-title">42 m settings and the one change between the runs</summary>
+<summary id="waffle42-setup-title">Pupil, control settings and profile versions</summary>
 <dl class="evidence-grid">
 <div><dt>Telescope and sensor</dt><dd>Historical 42 m annular pupil. 84 × 84 Shack–Hartmann lenslets in the Fried geometry, with the actuators at the lenslet corners. 85 × 85 actuator grid at 0.5 m pitch.</dd></div>
 <div><dt>Controller and reconstructor</dt><dd>500 Hz, gain 0.3, leak 0 and two frames of delay. The reconstructor solves damped least squares with LSMR, damping α = 0.001.</dd></div>
 <div><dt>The change</dt><dd><code>det_ccd_42m_r3band_derived@2</code> projects 96 weakly sensed checkerboard modes out of every reconstructed increment, with cutoff 0.35 of the RMS column norm of the response. Every other physical setting matches <code>@1</code>; the profile's version, schema, provenance and rationale text change with it.</dd></div>
 <div><dt>Runs and analysis window</dt><dd>Seed 1 compares the published replay with a rerun of the same atmosphere made by a later build of the code. The builds also differ in some pupil-edge, mirror, lenslet and detector-processing code, but the pupil, ideal PSF, uncorrected mean image, actuator and lenslet lists and all 500 atmosphere frames match. Seeds 104–106 are held out, and both versions of each ran on one build. Each run has 500 frames, and I averaged the 2.2 µm images over 0.2–1.0 s.</dd></div>
 </dl>
-<p class="hint"><a href="#replay42">Replay the version-1 recording →</a> · <a href="#evidence-42m">All 42 m settings →</a></p>
+<p class="hint"><a href="#replay42">Replay the version-1 recording</a> · <a href="#evidence-42m">All 42 m settings</a></p>
 </details>
 <div class="waffle-figure" id="waffle42-images">
 <div class="waffle-pair">
-<figure><div class="waffle-image"><img alt="Mean 42 m point-source image with the version-1 reconstructor. Four faint spots sit on the diagonals." height="256" loading="lazy" src="derived/waffle42-ee6f0f2b4825ab1c/mean-corrected-v1.png" width="256"/><svg aria-hidden="true" focusable="false" viewBox="0 0 256 256"><g fill="none" stroke="#ffffff" stroke-dasharray="3 3" stroke-opacity="0.7"><circle cx="31.5" cy="31.5" r="13"/><circle cx="224.5" cy="31.5" r="13"/><circle cx="31.5" cy="224.5" r="13"/><circle cx="224.5" cy="224.5" r="13"/></g></svg></div><figcaption><strong>Version 1 · published</strong>Corner / halo 10.8 · peak Strehl 0.754</figcaption></figure>
+<figure><div class="waffle-image"><img alt="Mean 42 m point-source image with the version-1 reconstructor. Four faint spots sit on the diagonals." height="256" loading="lazy" src="derived/waffle42-ee6f0f2b4825ab1c/mean-corrected-v1.png" width="256"/><svg aria-hidden="true" focusable="false" viewBox="0 0 256 256"><g fill="none" stroke="#ffffff" stroke-dasharray="3 3" stroke-opacity="0.7"><circle cx="31.5" cy="31.5" r="13"/><circle cx="224.5" cy="31.5" r="13"/><circle cx="31.5" cy="224.5" r="13"/><circle cx="224.5" cy="224.5" r="13"/></g></svg></div><figcaption><strong>Version 1 · original replay</strong>Corner / halo 10.8 · peak Strehl 0.754</figcaption></figure>
 <figure><div class="waffle-image"><img alt="Mean 42 m point-source image of the same atmosphere with the version-2 reconstructor. The diagonals show only the halo." height="256" loading="lazy" src="derived/waffle42-ee6f0f2b4825ab1c/mean-corrected-v2.png" width="256"/><svg aria-hidden="true" focusable="false" viewBox="0 0 256 256"><g fill="none" stroke="#ffffff" stroke-dasharray="3 3" stroke-opacity="0.7"><circle cx="31.5" cy="31.5" r="13"/><circle cx="224.5" cy="31.5" r="13"/><circle cx="31.5" cy="224.5" r="13"/><circle cx="224.5" cy="224.5" r="13"/></g></svg></div><figcaption><strong>Version 2 · waffle filter</strong>Corner / halo 0.91 · peak Strehl 0.767</figcaption></figure>
 </div>
-<p class="hint">Mean AO-corrected images of the same atmosphere, frames 100–499 at 2.2 µm. Both use the overview's 1.20″ field and log scale, 10⁻⁶–1 of the ideal peak. Dashed circles mark (±λ/2d, ±λ/2d), 0.454″ from the core along each axis for the 0.5 m actuator pitch. The left image is the one on the overview.</p>
+<p class="hint">Mean AO-corrected images of the same atmosphere, frames 100–499 at 2.2 µm. Both use the overview's 1.20″ field and log scale, 10⁻⁶–1 of the ideal peak. Dashed circles mark (±λ/2d, ±λ/2d), 0.454″ from the core along each axis for the 0.5 m actuator pitch. The overview uses the filtered image on the right.</p>
 <div class="waffle-pair waffle-zoom">
 <figure><img alt="Upper-right corner position in version 1: a bright compact spot." height="246" loading="lazy" src="derived/waffle42-ee6f0f2b4825ab1c/corner-s1-v1.png" width="246"/><figcaption><strong>Version 1 · upper-right corner</strong>Peak 4.8 × 10⁻⁴ of the ideal peak</figcaption></figure>
 <figure><img alt="Upper-right corner position in version 2: only the speckled halo." height="246" loading="lazy" src="derived/waffle42-ee6f0f2b4825ab1c/corner-s1-v2.png" width="246"/><figcaption><strong>Version 2 · upper-right corner</strong>Only the halo remains</figcaption></figure>
@@ -844,19 +935,19 @@ function aoCodeUnavailable() {
 <p class="hint">Corner / halo is the mean light in four 13 × 13-sample windows at (±λ/2d, ±λ/2d), divided by the mean of eight equal windows at the same radius, at 15° + 30°k and clear of the diagonals. Edge / halo uses the four edge midpoints, (±λ/2d, 0) and (0, ±λ/2d), which lie closer to the core than the halo windows.</p>
 <p>Between the runs the halo windows gained 0.3% of their light and the edge-midpoint windows 0.5%, so the edge ratio stayed at 1.99. The average corner excess disappeared, with no comparable increase at the four measured edge midpoints. These windows cannot rule out small changes elsewhere in the field.</p>
 <section aria-labelledby="waffle42-cause-title" class="panel prose">
-<h2 id="waffle42-cause-title">Tracing the spots</h2>
+<h2 id="waffle42-cause-title">Origin of the diagonal spots</h2>
 <ol class="ngs-chain">
-<li><strong>The spots sit where a checkerboard sends its light.</strong> A mirror pattern that alternates sign from each actuator to the next along both axes diffracts light to (±λ/2d, ±λ/2d). For d = 0.5 m at 2.2 µm, that is 0.454″ on each axis, exactly where the spots appeared. Makidon et al. describe the same lattice of PSF copies in AEOS images.</li>
-<li><strong>An ideal sensor cannot see it; this one sees it weakly.</strong> In the Fried geometry each lenslet sits between four actuators. A lenslet that measured the mean slope of a bilinear mirror surface would get no slope at all from the combination x₀₀ − x₁₀ − x₀₁ + x₁₁. The simulated sensor forms spots and centroids them on detector pixels, and its calibration departs from that ideal. Every fully illuminated lenslet responds weakly to a mirror-wide checkerboard, and together those lenslets carry 62% of its squared response; the lenslets cut by the pupil edge carry the rest. For unit-size commands, relative to the RMS response of one actuator, the mirror-wide checkerboard responds at 0.106 and its least sensed form, tapered toward the pupil edge, at 0.022. Unit tip and tilt respond at 0.032. I did not separate which part of the sensor model causes the departure.</li>
-<li><strong>The damping was too weak to hold it back.</strong> In the full calibration, damping with α = 0.001 changes the reconstructed amplitude of the tapered mode by 0.2%. The solve amplifies it about 46 times more than a mode of median response, and the integrator has no leak to let it decay. Over 0.2–1.0 s the uniform-checkerboard component of the mirror commands averaged 49.9 nm RMS per actuator, in OPD.</li>
-<li><strong>It is a family, not one mode.</strong> For the ideal lenslet, multiplying a smooth command by the checkerboard swaps its two slopes, so the checkerboard twin has the same slope energy. The calibrated sensor breaks that equality: the twins of tip and tilt respond 4.1 times as strongly as the ramps themselves, and the twin of defocus 1.9 times. Weakly sensed checkerboard and smooth directions still share the low end of the response spectrum, and the response modes there mix the two. Checkerboards under slowly varying envelopes send their light to within a few λ/D of the corners.</li>
+<li><strong>Diffraction geometry</strong> A mirror pattern that alternates sign from each actuator to the next along both axes diffracts light to (±λ/2d, ±λ/2d). For d = 0.5 m at 2.2 µm, that is 0.454″ on each axis, exactly where the spots appeared. Makidon et al. describe the same lattice of PSF copies in AEOS images.</li>
+<li><strong>Calibrated response</strong> In the Fried geometry each lenslet sits between four actuators. A lenslet that measured the mean slope of a bilinear mirror surface would get no slope at all from the combination x₀₀ − x₁₀ − x₀₁ + x₁₁. The simulated detector measures spot centroids on a pixel grid. The calibrated response departs from that ideal. Every fully illuminated lenslet responds weakly to a mirror-wide checkerboard, and together those lenslets carry 62% of its squared response; the lenslets cut by the pupil edge carry the rest. For unit-size commands, relative to the RMS response of one actuator, the mirror-wide checkerboard responds at 0.106 and its least sensed form, tapered toward the pupil edge, at 0.022. Unit tip and tilt respond at 0.032. I did not separate which part of the sensor model causes the departure.</li>
+<li><strong>Amplification in the inverse</strong> In the full calibration, damping with α = 0.001 changes the reconstructed amplitude of the tapered mode by 0.2%. The solve amplifies it about 46 times more than a mode of median response, and the integrator has no leak to let it decay. Over 0.2–1.0 s the uniform-checkerboard component of the mirror commands averaged 49.9 nm RMS per actuator, in OPD.</li>
+<li><strong>Checkerboard modes under smooth envelopes</strong> For the ideal lenslet, multiplying a smooth command by the checkerboard swaps its two slopes, so the checkerboard twin has the same slope energy. The calibrated sensor breaks that equality: the twins of tip and tilt respond 4.1 times as strongly as the ramps themselves, and the twin of defocus 1.9 times. Weakly sensed checkerboard and smooth directions still share the low end of the response spectrum, and the response modes there mix the two. Checkerboards under slowly varying envelopes send their light to within a few λ/D of the corners.</li>
 </ol>
-<p>The replays show that checkerboard commands on the mirror made the spots: removing that family from every update removed the corner excess. They do not show what drove those commands. Measurement noise and aliased high-order turbulence, fitted with large amplitudes in weakly sensed directions, are plausible sources; I did not isolate them.</p>
+<p>Removing this family from every update eliminated the excess corner light. The source of the commands remains unclear. Measurement noise and aliased high-order turbulence could both excite these weakly sensed modes. I did not isolate their contributions.</p>
 </section>
 <section aria-labelledby="waffle42-tried-title" class="panel">
-<h2 id="waffle42-tried-title">What I tried, in order</h2>
+<h2 id="waffle42-tried-title">Filter trials and unsuccessful designs</h2>
 <p class="prose">Two designs and the final filter replayed the published atmosphere in full. One design ran as a 120-frame check. The rest ran as 150-frame prototypes on the same seed, with the image averaged over frames 50–149; in that window version 1 gives a corner / halo ratio of 9.50 and a peak Strehl of 0.758. The rows follow the order in which I ran the designs, leaving out a few short exploratory checks. The last two rows are controls that I ran after choosing the filter.</p>
-<div aria-label="Designs tried for the corner spots" class="table-scroll" role="region" tabindex="0"><table class="comparison-table"><caption>Corner / halo and peak Strehl of the mean corrected image. Full replays use frames 100–499.</caption><thead><tr><th scope="col">Design</th><th scope="col">Test</th><th scope="col">Corner / halo</th><th scope="col">Peak Strehl</th><th scope="col">What happened</th></tr></thead><tbody>
+<div aria-label="Designs tried for the corner spots" class="table-scroll" role="region" tabindex="0"><table class="comparison-table"><caption>Corner / halo and peak Strehl of the mean corrected image. Full replays use frames 100–499.</caption><thead><tr><th scope="col">Design</th><th scope="col">Test</th><th scope="col">Corner / halo</th><th scope="col">Peak Strehl</th><th scope="col">Observed outcome</th></tr></thead><tbody>
 <tr><th scope="row">Penalty row on the uniform checkerboard</th><td>Full replay</td><td>11.7*</td><td>0.7455*</td><td>The global checkerboard in the commands fell 13-fold, but the loop moved the pattern onto weakly sensed edge actuators. Commands reached the stroke limit and the residual climbed to 646 nm.*</td></tr>
 <tr><th scope="row">Penalty row on the least sensed mode</th><td>120-frame check</td><td>–</td><td>–</td><td>Once the validity gate dropped slope rows, the penalized direction stopped being a mode of that frame's solve. The residual reached 241 nm at frame 100 and the largest command 77 µm at frame 101.</td></tr>
 <tr><th scope="row">Exact projection of that mode after each solve</th><td>Full replay</td><td>8.22</td><td>0.7569</td><td>Commands stayed small, but the spots turned into faint rings. Checkerboards under smooth envelopes, left in place, still carried light around the corners.</td></tr>
@@ -864,17 +955,17 @@ function aoCodeUnavailable() {
 <tr><th scope="row">Split twins, then select one at a time</th><td>Prototype, cutoff 0.35</td><td>1.04</td><td>0.769</td><td>Stopped just above the halo.</td></tr>
 <tr><th scope="row">Split twins, then select within the twin subspace</th><td>Prototypes, cutoff 0.30 · 0.35 · 0.40</td><td>1.01 · 0.96 · 0.94</td><td>0.768–0.770</td><td>Reached the halo. 0.35 is the smallest tested cutoff below it.</td></tr>
 <tr><th scope="row">Version 2: the last design at cutoff 0.35</th><td>Full replay</td><td>0.91</td><td>0.7670</td><td>The corners sit at the halo level.</td></tr>
-<tr><th scope="row">Control: stronger damping, α = 0.1</th><td>Prototype</td><td>4.82</td><td>0.696</td><td>Damping acts on response, not on shape: smooth modes as weakly sensed as the checkerboards were damped as hard, and the peak Strehl fell.</td></tr>
+<tr><th scope="row">Control: stronger damping, α = 0.1</th><td>Prototype</td><td>4.82</td><td>0.696</td><td>Damping suppressed equally weak smooth modes as strongly as checkerboard modes. Peak Strehl fell.</td></tr>
 <tr><th scope="row">Control: local-waffle penalty on every lenslet cell</th><td>Prototype</td><td>1.22</td><td>0.768</td><td>Close to the halo, at the cost of 5,112 extra rows in every solve.</td></tr>
 </tbody></table></div>
 <p class="hint">* From the written record. The run files were deleted after they were measured. Every prototype, including a generalized split and the other one-step cutoffs, is listed in data.json.</p>
 <div class="prose">
-<p>The way through was to separate checkerboard content from smooth content before choosing what to remove. I took the 632 response modes below 0.525 of the RMS actuator response and split the space they span by local-waffle content into a smooth subspace and a checkerboard subspace of 230 dimensions. The filter removes the least sensed part of the checkerboard subspace, 96 modes at cutoff 0.35. It is exactly orthogonal to the smooth subspace, but that does not protect every smooth shape. Unit tip, tilt and defocus each lose less than 5 × 10⁻⁴ of their norm, one weak response mode with little local waffle loses 4.9% of its energy, and any real wavefront component inside the family is removed with it.</p>
+<p>I separated smooth and checkerboard content before selecting the modes to remove. I took the 632 response modes below 0.525 of the RMS actuator response and split the space they span by local-waffle content into a smooth subspace and a checkerboard subspace of 230 dimensions. The filter removes the least sensed part of the checkerboard subspace, 96 modes at cutoff 0.35. It is exactly orthogonal to the smooth subspace, but that does not protect every smooth shape. Unit tip, tilt and defocus each lose less than 5 × 10⁻⁴ of their norm, one weak response mode with little local waffle loses 4.9% of its energy, and any real wavefront component inside the family is removed with it.</p>
 <p>The per-cell penalty came close in its control run, but it adds 5,112 rows to every solve. The projection adds none to the solve and reached the halo level at the tested settings.</p>
 </div>
 </section>
 <section aria-labelledby="waffle42-held-out-title" class="panel">
-<h2 id="waffle42-held-out-title">Does it hold on other atmospheres?</h2>
+<h2 id="waffle42-held-out-title">Tests on held-out atmospheres</h2>
 <div class="prose">
 <p>I chose the cutoff on seed 1. To test whether it only suited that one atmosphere, I ran both versions on three new seeds, 104, 105 and 106: the first three consecutive numbers from 100 upward that no seed field used in the 135,817 saved JSON records I scanned. Before the first run I wrote down the settings and five pass criteria for each seed:</p>
 <ol>
@@ -908,7 +999,7 @@ function aoCodeUnavailable() {
 <h2 id="waffle42-limits-title">Limits, sources and downloads</h2>
 <div class="prose">
 <p>Each evaluation covers 0.8 s of a 1 s run. I chose the cutoff on frames 50–149 of seed 1. Frames 100–149 are also the first 50 of that seed's 400 evaluation frames, and the rest of its evaluation comes from the same correlated realization. The held-out seeds avoid that overlap but share its turbulence profile, guide-star flux, geometry and run length. Three realizations do not give a failure rate, and other turbulence, fluxes and longer runs are untested.</p>
-<p>The family is computed once per run from the fully valid calibration. A direction that becomes weakly sensed only when a frame drops slope rows is removed only in the part it shares with the family. The cutoff of 0.35, the band factor of 1.5 and the threshold of 0.5 are my choices for this geometry, not published values. The filter exists only for the sparse LSMR reconstructor. The overview image and the 42 m replay still show version 1.</p>
+<p>The family is computed once per run from the fully valid calibration. A direction that becomes weakly sensed only when a frame drops slope rows is removed only in the part it shares with the family. The cutoff of 0.35, the band factor of 1.5 and the threshold of 0.5 are my choices for this geometry, not published values. The filter exists only for the sparse LSMR reconstructor. The 42 m replay uses version 1. The corrected overview image uses version 2.</p>
 <p><a href="https://doi.org/10.1086/431436">Makidon et al. (2005)</a> show that an ideal Fried-geometry Shack–Hartmann sensor does not sense waffle, and that waffle error copies the PSF onto a square lattice at odd multiples of λ/2d; their AEOS images come from a different instrument. <a href="https://doi.org/10.1117/12.459686">Gavel (2003)</a> shows that scalar Tikhonov regularization keeps the singular vectors of a least-squares reconstructor, that a penalty on the global waffle mode alone leaves localized waffle free, and that the singular modes of an ordinary least-squares reconstructor typically carry localized waffle. The twin split is my own way of separating those modes; neither paper gives a cutoff for this system.</p>
 <p><a href="https://github.com/xhvoid/Shack-Hartmann-AO-Simulation/blob/main/src/shwfs_ao/calibration/sparse.py">Filter source code</a> · <a href="https://github.com/xhvoid/Shack-Hartmann-AO-Simulation/blob/main/docs/design-decisions.md">Design decisions</a> · <a href="#model-limitations">Model limitations</a></p>
 <p class="downloads"><a href="derived/waffle42-ee6f0f2b4825ab1c/README.md">Notes (README.md)</a><a href="derived/waffle42-ee6f0f2b4825ab1c/data.json">Values (data.json)</a><a href="derived/waffle42-ee6f0f2b4825ab1c/frames.csv">Per-frame residuals (frames.csv)</a><a href="derived/waffle42-ee6f0f2b4825ab1c/provenance.json">Input hashes (provenance.json)</a><a href="derived/waffle42-ee6f0f2b4825ab1c/exporter.py">Exporter (exporter.py)</a></p>
@@ -916,6 +1007,12 @@ function aoCodeUnavailable() {
 </div>
 </section>
 </section></main>
-<footer class="site-footer"><div class="wrap footer-row"><p>Xu Han · Shack–Hartmann adaptive-optics simulations.</p><p><a href="https://github.com/xhvoid/Shack-Hartmann-AO-Simulation">Source code</a> · <a href="#methods-home">Methods &amp; evidence</a> · <a href="#references">References &amp; licences</a></p><p hidden="" id="footer-identity"></p></div></footer>
+<footer class="site-footer">
+  <div class="wrap footer-row">
+    <p>Xu Han · Shack–Hartmann Adaptive Optics Simulation</p>
+    <p><a href="#methods">Methods</a> · <a href="#references">References and licences</a> · <a href="https://github.com/xhvoid/Shack-Hartmann-AO-Simulation/tree/website">Website source</a></p>
+    <p hidden="" id="footer-identity"></p>
+  </div>
+</footer>
 </body>
 </html>

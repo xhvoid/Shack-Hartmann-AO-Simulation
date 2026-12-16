@@ -93,7 +93,7 @@ export function initDelay42(entry, entryUrl) {
     const marks = [];
     if (realization === 2) {
       shade.push([338 / rate, 345 / rate, 'post hoc: 338→344', 'rgba(163, 50, 78, 0.12)']);
-      marks.push({ x: 447 / rate, label: 'post hoc: 446→447', color: '#a3324e', row: 1 });
+      marks.push({ x: 447 / rate, label: 'post hoc: 446→447', color: '#a3324e' });
     }
     const common = { x: { label: 'Simulated time', unit: 's', range: [first / rate, 499 / rate] }, shadeX: shade, verticalLines: marks, cursorX: frame / rate, cursorLabel: `frame ${frame}` };
     node('chart-rms').studiesMap = lineChart(node('chart-rms'), {
@@ -247,7 +247,7 @@ export function initDelay42(entry, entryUrl) {
     ready = (async () => {
       node('status').textContent = 'Loading and checking the controller-delay records…';
       bundle = await loadStudy(entry, 'delay42', SCHEMAS, entryUrl);
-      if (!bundle) { node('status').textContent = 'The controller-delay comparison is not part of this build; the replay above is unaffected.'; return; }
+      if (!bundle) { node('status').textContent = 'The controller-delay comparison is not part of this build.'; return; }
       records = validate(bundle.data);
       data = bundle.data;
       extents = computeExtents();
@@ -258,7 +258,7 @@ export function initDelay42(entry, entryUrl) {
       node('status').textContent = '';
     })().catch((error) => {
       node('error').hidden = false;
-      node('error').textContent = `Controller-delay comparison unavailable: ${error.message}. Nothing from it is shown; the replay above is unaffected. Reload to retry.`;
+      node('error').textContent = `Controller-delay comparison unavailable: ${error.message}. Nothing from it is shown. Reload to retry.`;
       node('status').textContent = 'The controller-delay comparison could not be verified.';
     });
     return ready;

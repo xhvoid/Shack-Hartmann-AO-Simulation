@@ -56,7 +56,7 @@ async function show(next, {speak=false}={}) {
   const k=data.indices[next],mean=mode==='mean';
   pinned=new Set([String(k).padStart(4,'0'),...(mean?['mean']:[])]);
   // A frame that takes noticeably long to verify says so; a quick one never flashes a message.
-  const slow=setTimeout(()=>{if(request===ticket){$('viewer').setAttribute('aria-busy','true');$('status').textContent=`Loading and checking recorded frame ${k}…`;}},200);
+  const slow=setTimeout(()=>{if(request===ticket){$('viewer').setAttribute('aria-busy','true');$('status').textContent=`Checking frame ${k}…`;}},200);
   try {
     const [raw,img]=await Promise.all([atlas(k),mean?atlas('mean'):atlas(k)]);
     if(request!==ticket)return;

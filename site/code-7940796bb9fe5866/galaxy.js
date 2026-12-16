@@ -362,7 +362,7 @@ function renderNotes() {
   const sc = g.scene.scene; const pr = sc.product; const h = pr.header; const q = sc.quality; const t = sc.target;
   const w = g.manifest.display.window; const res = sc.observational_psf.indicative_resolution;
   const fmt = (v, d = 0) => Number(v).toFixed(d);
-  $("galaxy-label").textContent = `I convolved an HST image of NGC 1705 with the uncorrected and corrected 1.65 µm PSFs. The panels show the central ${fmt(w.extent_arcsec, 1)}″. Start with the HST/WFC3 F814W image on the left, then compare how far each PSF spreads the light from the compact sources.`;
+  $("galaxy-label").textContent = `Central ${fmt(w.extent_arcsec, 1)}″ of NGC 1705 in HST/WFC3 F814W, before and after convolution with the uncorrected and corrected 1.65 µm PSFs.`;
   $("galaxy-source-caption").textContent = `HST F814W morphology at angular scale 1.0 (one cell = ${fmt(w.cell_mas, 1)} mas), north up, east left; fixed for every sample and case. White bar: ${g.manifest.display.scale_bar_arcsec}″. Dashed box: enlarged envelope around the saturated core of NGC 1705-1 (the saturated values are unreliable).`;
   const rows = [
     ["Data product", `<a href="${escapeHtml(pr.url)}" rel="noopener">${escapeHtml(pr.name)}</a> (${escapeHtml(pr.version)}, ${escapeHtml(pr.collection)}); SHA-256 <code>${pr.sha256.slice(0, 16)}…</code>; retrieved ${escapeHtml(pr.retrieved_utc)}`],

@@ -87,9 +87,11 @@ function legendLayout(ctx, series, left, right) {
 }
 
 export function lineChart(canvas, spec) {
-  // Shaded-band labels get their own strip above the plot area, where no data
-  // is drawn; inside a band narrower than its label they ran into the curves.
-  const strip = (spec.shadeX || []).some((shade) => shade[2]) ? 14 : 0;
+  // Reserve separate lines above the data so a moving cursor can pass an
+  // event marker without hiding its label or the measured curve.
+  const bands = (spec.shadeX || []).filter(shade => shade[2]);
+  const events = (spec.verticalLines || []).filter(event => event.label);
+  const strip = 14 * (Number(bands.length > 0) + Number(events.length > 0 || !!spec.missing?.length) + Number(!!spec.cursorLabel));
   const { ctx, width, height } = prepare(canvas, spec.height && spec.height + strip);
   const legend = legendLayout(ctx, spec.series, 8, width - 8);
   const m = { l: 58, r: 12, t: 8 + legend.rows * 14 + 4 + strip, b: 34 };
@@ -104,12 +106,21 @@ export function lineChart(canvas, spec) {
   let [y0, y1] = spec.y.range || extent(ys, yScale);
   const tx = (v) => m.l + (xScale === "log" ? (Math.log10(v) - Math.log10(x0)) / (Math.log10(x1) - Math.log10(x0)) : (v - x0) / (x1 - x0)) * (width - m.l - m.r);
   const ty = (v) => height - m.b - (yScale === "log" ? (Math.log10(v) - Math.log10(y0)) / (Math.log10(y1) - Math.log10(y0)) : (v - y0) / (y1 - y0)) * (height - m.t - m.b);
-  ctx.strokeStyle = "#ddd6ca"; ctx.fillStyle = "#5c6168"; ctx.lineWidth = 1;
+  const bandY = m.t - 5;
+  const eventY = bandY - (bands.length ? 14 : 0);
+  const cursorY = eventY - (events.length ? 14 : 0);
+  const clampLabel = (label, x) => Math.max(2, Math.min(x, width - 4 - ctx.measureText(label).width));
+  ctx.strokeStyle = "#d7dddf"; ctx.fillStyle = "#505d66"; ctx.lineWidth = 1;
   for (const shade of spec.shadeX || []) {
     ctx.fillStyle = shade[3] || "rgba(92, 97, 104, 0.10)";
     const a = tx(Math.max(shade[0], x0)); const b = tx(Math.min(shade[1], x1));
     ctx.fillRect(a, m.t, b - a, height - m.t - m.b);
-    if (shade[2]) { ctx.fillStyle = "#5c6168"; ctx.fillText(shade[2], Math.min(a + 4, width - m.r - ctx.measureText(shade[2]).width), m.t - 4); }
+    if (shade[2]) {
+      const next = bands[bands.indexOf(shade) + 1];
+      const start = next ? Math.min(a + 4, clampLabel(next[2], tx(next[0]) + 4) - ctx.measureText(shade[2]).width - 10) : a + 4;
+      ctx.fillStyle = "#505d66";
+      ctx.fillText(shade[2], clampLabel(shade[2], start), bandY);
+    }
   }
   ctx.fillStyle = "#5c6168";
   const xt = xScale === "log" ? logTicks(x0, x1) : niceTicks(x0, x1, 6);
@@ -127,7 +138,10 @@ export function lineChart(canvas, spec) {
     ctx.setLineDash([3, 3]); ctx.strokeStyle = "#7d7d7d"; ctx.beginPath(); ctx.moveTo(m.l, ty(r.y)); ctx.lineTo(width - m.r, ty(r.y)); ctx.stroke(); ctx.setLineDash([]);
     ctx.textAlign = "left"; ctx.fillStyle = "#5c6168"; ctx.fillText(r.label || "", m.l + 4, ty(r.y) - 3);
   }
-  spec.series.forEach((s, index) => {
+  // Draw measured points over their reference curve, retaining legend colours.
+  const order = spec.series.map((s, index) => ({s, index}));
+  order.sort((a, b) => Number(a.s.style === "points") - Number(b.s.style === "points"));
+  order.forEach(({s, index}) => {
     const color = s.color || PALETTE[index % PALETTE.length];
     const emphasis = spec.highlight == null || spec.highlight === s.label;
     ctx.globalAlpha = emphasis ? 1 : 0.3;
@@ -156,8 +170,9 @@ export function lineChart(canvas, spec) {
     ctx.globalAlpha = 1;
   });
   for (const miss of spec.missing || []) {
-    const x = tx(miss.x); ctx.fillStyle = "#a3324e"; ctx.textAlign = "center";
-    ctx.fillText("no valid value", x, m.t + 10);
+    const label = `${formatTick(miss.x)}: no valid value`;
+    ctx.fillStyle = "#a3324e"; ctx.textAlign = "left";
+    ctx.fillText(label, clampLabel(label, tx(miss.x)), eventY);
   }
   for (const event of spec.verticalLines || []) {
     if (!Number.isFinite(event.x) || event.x < x0 || event.x > x1) continue;
@@ -166,7 +181,7 @@ export function lineChart(canvas, spec) {
     ctx.beginPath(); ctx.moveTo(x, m.t); ctx.lineTo(x, height - m.b); ctx.stroke(); ctx.setLineDash([]);
     const label = event.label || "";
     ctx.fillStyle = event.color || "#a3324e"; ctx.textAlign = "left";
-    ctx.fillText(label, Math.max(m.l + 2, Math.min(x + 5, width - m.r - ctx.measureText(label).width)), m.t + 13 + 12 * (event.row || 0));
+    if (label) ctx.fillText(label, clampLabel(label, x + 4), eventY);
   }
   if (spec.cursorX != null) {
     ctx.strokeStyle = "#23262a"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(tx(spec.cursorX), m.t); ctx.lineTo(tx(spec.cursorX), height - m.b); ctx.stroke();
@@ -174,7 +189,7 @@ export function lineChart(canvas, spec) {
     if (spec.cursorLabel) {
       const right = tx(spec.cursorX) > (m.l + width - m.r) / 2;
       ctx.fillStyle = "#23262a"; ctx.textAlign = right ? "right" : "left";
-      ctx.fillText(spec.cursorLabel, tx(spec.cursorX) + (right ? -4 : 4), m.t + 11);
+      ctx.fillText(spec.cursorLabel, tx(spec.cursorX) + (right ? -4 : 4), cursorY);
     }
   }
   for (const tick of spec.ticksBelow || []) {
@@ -216,7 +231,7 @@ export function barChart(canvas, spec) {
   // The axis always extends past the largest value so its bar and label fit.
   const right = Math.max(xt[xt.length - 1], max * 1.12);
   const tx = (v) => m.l + (v / right) * (width - m.l - m.r);
-  ctx.strokeStyle = "#ddd6ca"; ctx.fillStyle = "#5c6168"; ctx.textAlign = "center";
+  ctx.strokeStyle = "#d7dddf"; ctx.fillStyle = "#505d66"; ctx.textAlign = "center";
   for (const v of xt) { const x = tx(v); ctx.beginPath(); ctx.moveTo(x, m.t); ctx.lineTo(x, height - m.b); ctx.stroke(); ctx.fillText(formatTick(v), x, height - m.b + 13); }
   ctx.fillText(`${spec.y.label}${spec.y.unit ? ` (${spec.y.unit})` : ""}`, (m.l + width - m.r) / 2, height - 4);
   values.forEach((v, i) => {

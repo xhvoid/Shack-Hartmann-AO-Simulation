@@ -93,13 +93,14 @@ export function initNgsReplay(entry, entryUrl) {
     require(v.schema==='ao-explorer.science-video-data.v1'&&v.parent_replay_entry.id===entry.scienceReplay.id&&v.parent_replay_entry.manifest_sha256===entry.scienceReplay.manifest_sha256,'MP4 parent mismatch');
     require(v.parent_movie_sha256===scienceManifest.files['science-comparison.webp'].sha256&&v.parent_scene_data_sha256===scienceManifest.files['data.json'].sha256,'MP4 source mismatch');
     require(JSON.stringify(v.source_indices)===JSON.stringify(science.indices)&&v.loss_frame===data.loss_frame&&v.loss_time_s===data.loss_time_s&&v.duration_s===40&&v.fps===60&&v.video_frames===2400&&JSON.stringify(v.dimensions)==='[1280,720]'&&v.simulation_rerun===false&&v.temporal_interpolation===false,'MP4 timing mismatch');
-    const p=$('science-video');p.textContent='Share this comparison: ';
+    const p=$('science-video');p.textContent='';
     for(const [label,name] of [[`Download MP4 · 40 s · ${(m.files['westerlund2-f162m-2p2m-ao-comparison.mp4'].bytes/1e6).toFixed(1)} MB`,'westerlund2-f162m-2p2m-ao-comparison.mp4'],['Video timing & checks','data.json']]){
       const a=document.createElement('a');a.href=new URL(name,r.url);a.textContent=label;
       a.addEventListener('click',async event=>{event.preventDefault();try{const {buffer}=await fetchVerified(member(name),r.url);const u=URL.createObjectURL(new Blob([buffer],{type:member(name).media_type}));const link=document.createElement('a');link.href=u;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(u),30000);}catch(error){a.textContent=`${label} unavailable: ${error.message}`;}});
-      p.append(a,document.createTextNode(' · '));
+      if (p.childElementCount) p.append(document.createTextNode(' · '));
+      p.append(a);
     }
-    p.append(document.createTextNode('H.264, 1280 × 720, 60 fps, no audio. Existing images are held without interpolation.'));
+    p.append(document.createTextNode(' · H.264, 1280 × 720, 60 fps, no audio. Existing images are held without interpolation.'));
   }
   function chart(){
     if(!data)return;

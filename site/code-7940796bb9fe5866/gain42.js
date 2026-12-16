@@ -138,7 +138,7 @@ export function initGain42(entry,entryUrl) {
     const lo=Math.min(...rms),hi=Math.max(...rms),span=hi-lo;
     const shade=range==='full'?[[0,.2,'startup (excluded)']]:[];
     const common={x:{label:'Simulated time',unit:'s',range:[start/500,499/500]},shadeX:shade,
-      verticalLines:[{x:.6,label:'early → late',color:'#7d7d7d',row:1}],cursorX:frame/500,cursorLabel:`frame ${frame}`};
+      verticalLines:[{x:.6,label:'early → late',color:'#7d7d7d'}],cursorX:frame/500,cursorLabel:`frame ${frame}`};
     const points=values=>values.slice(start).map((v,i)=>[(start+i)/500,v]);
     node('rms').studiesMap=lineChart(node('rms'),{...common,title:`Residual RMS · r${realization} · configured queue delay ${delay}`,height:250,
       y:{label:'Pre-update residual RMS',unit:'nm',range:[lo-.04*span,hi+.15*span]},series:[.3,.2].map(g=>({label:`Gain ${g}`,color:COLOUR[g],points:points(record(g).residual_nm)}))});
@@ -178,7 +178,10 @@ export function initGain42(entry,entryUrl) {
       plots();late();enable();
       node('identity').textContent=`Data bundle ${bundle.id}.`;
       addDownloads(node('downloads'),bundle,[['Methods and limitations','README.md'],['GL-R01 / GL-R02 corrections','CORRECTIONS.md'],['All display values','data.json'],['Recorded traces (CSV)','frames.csv'],['Source identities and hashes','provenance.json'],['Offline exporter','exporter.py']]);
-      node('status').textContent='Three paired atmospheres, four controller settings.';
+      node('status').textContent='';
+      // A direct link can arrive before the plots have a layout.
+      const target = document.getElementById(location.hash.slice(1));
+      if (target && node('content').contains(target)) target.scrollIntoView({block:'start'});
     })().catch(error=>{
       node('content').hidden=true;node('error').hidden=false;node('error').textContent=`Gain–delay study unavailable: ${error.message}. No values from this study are shown. Reload to retry.`;node('status').textContent='The gain–delay records could not be verified.';
       for(const e of root.querySelectorAll('input,select,button'))e.disabled=true;
