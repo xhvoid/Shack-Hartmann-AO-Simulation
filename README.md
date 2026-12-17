@@ -10,8 +10,12 @@ loss of lock, off-axis imaging, 42 m waffle modes, controller studies,
 detector noise and aperture comparisons. **Validation** distinguishes
 component checks, model comparisons and unresolved discrepancies.
 
-The browser replays saved data. The corrected overview PSF is the filtered
-42 m rerun (version 2). The interactive 42 m recording is version 1.
+The 42 m replay and the overview use the same seed-1 run with the waffle
+filter (version 2). The 123 published snapshots include the wavefronts, PSFs and
+convolved binary images. The curves cover all 500 frames. The mean images
+use frames 100–499. The manifest lists the displayed samples. Frames 308,
+332 and 456 are in the local archive only. The original recording remains available
+as `unfiltered42` for the waffle, aperture and mirror stroke comparisons.
 
 ## Preview
 

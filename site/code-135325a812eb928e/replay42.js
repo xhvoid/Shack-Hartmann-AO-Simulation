@@ -81,7 +81,7 @@ async function show(next, {speak=false}={}) {
       $(`strehl-${suffix}`).textContent=`${mean?'Peak Strehl of mean PSF':'Instantaneous peak Strehl'}: ${sr.toFixed(4)}`;
     }
     const readout=$('readout');
-    readout.textContent=`Frame ${k} / 499 · ${time} / 1.000 s · ${inWindow?'analysis window':'startup exclusion'} · recorded snapshot ${index+1} / 126`;
+    readout.textContent=`Frame ${k} / 499 · ${time} / 1.000 s · ${inWindow?'analysis window':'startup exclusion'} · recorded snapshot ${index+1} / ${data.indices.length}`;
     readout.dataset.frame=String(k);readout.dataset.mode=mode;
     $('photo-readout').textContent=mean?'400-frame intensity mean · 0.200–1.000 s · same image mode as the PSF panels':`Recorded instantaneous images · frame ${k} · ${time} s`;
     $('mode-note').textContent=(mean?`The PSFs and binary images average all 400 frames from 100 to 499. The wavefronts and RMS show frame ${k}. `:`All wavefronts, PSFs and binary images: recorded frame ${k}. `)+`Image field ${data.field_arcsec.toFixed(3)}″ × ${data.field_arcsec.toFixed(3)}″; native sampling ${(data.step_arcsec*1000).toFixed(2)} mas.`;
@@ -145,15 +145,30 @@ async function load(entry,entryUrl) {
     const e=entry.replay42;require(e?.schema==='ao-explorer.recording42-entry.v1','No supported 42 m recording entry');
     const r=await fetchVerifiedJson({href:e.manifest,bytes:e.manifest_bytes,sha256:e.manifest_sha256,media_type:'application/json'},entryUrl);
     manifest=r.value;manifestUrl=r.url;require(manifest.schema==='ao-explorer.recording42.v1'&&manifest.recording_id===e.recording_id,'42 m manifest identity mismatch');
-    data=(await fetchVerifiedJson(member('data.json'),manifestUrl)).value;
+    const [recording, settings] = await Promise.all([
+      fetchVerifiedJson(member('data.json'), manifestUrl),
+      fetchVerifiedJson(member('evidence/plan.json'), manifestUrl)
+    ]);
+    const plan = settings.value;
+    data = recording.value;
+    require(plan.profile === 'det_ccd_42m_r3band_derived@2' &&
+      plan.config?.reconstructor?.waffle_filter_cutoff === 0.35 &&
+      plan.config_hash === data.config_hash, 'Expected the filtered 42 m run (version 2)');
     require(data.schema==='ao-replay.42m.local.v1'&&data.tile===256,'Unsupported 42 m data');
     const indices=Array.from({length:125},(_,i)=>i*4).concat([499]);
     require(JSON.stringify(data.indices)===JSON.stringify(indices),'42 m replay indices differ from the recorded contract');
+    // The science archive includes more samples than the public player.
+    const shown = manifest.display_indices;
+    require(Array.isArray(shown) && shown[0] === 0 && shown.includes(100) && shown.at(-1) === 499 &&
+      shown.every((k, i) => indices.includes(k) && (!i || k > shown[i-1]) &&
+        manifest.files[`frames/${String(k).padStart(4,'0')}.png`]), 'Invalid 42 m display sample list');
+    data.indices = shown;
+    prefixes.forEach(p => { $(`${p}seek`).max = String(shown.length - 1); });
     for(const key of ['time_s','atmosphere_rms_m','residual_rms_m','peak_strehl_uncorrected','peak_strehl_corrected'])require(data.metrics[key]?.length===500&&data.metrics[key].every(Number.isFinite),`42 m ${key} is incomplete`);
     require(data.metrics.time_s.every((v,i)=>Math.abs(v-i/500)<1e-12),'42 m timestamps are inconsistent');
     const source=await fetchVerifiedImage(member('source.png'),manifestUrl);$('source').getContext('2d').drawImage(source.bitmap,0,0);source.bitmap.close();
     document.querySelectorAll('.r42-scale').forEach(e=>e.style.width=`${.2/data.field_arcsec*100}%`);
-    $('mean-rms-u').textContent=`${data.mean_rms_nm.atmosphere.toFixed(1)} nm`;$('mean-rms-c').textContent=`${data.mean_rms_nm.residual.toFixed(1)} nm`;$('mean-strehl').textContent=`≈ ${data.mean_peak_strehl.corrected.toFixed(2)}`;
+    $('mean-rms-u').textContent=`${data.mean_rms_nm.atmosphere.toFixed(1)} nm`;$('mean-rms-c').textContent=`${data.mean_rms_nm.residual.toFixed(1)} nm`;$('mean-strehl').textContent=data.mean_peak_strehl.corrected.toFixed(3);
     const replayRms=document.getElementById('c1-replay-rms');if(replayRms)replayRms.textContent=`${data.mean_rms_nm.residual.toFixed(1)} nm`;
     $('config-hash').textContent=data.config_hash;
     $('checks').textContent=`I checked the RMS and timestamps against the loop history and computed the mean intensity by two accumulation paths. The run had ${data.trajectory_quality.unusable_reconstruction_frames} rejected reconstructions. The largest clipped actuator fraction was ${(data.trajectory_quality.max_dm_saturation_fraction*100).toFixed(3)}%.`;
